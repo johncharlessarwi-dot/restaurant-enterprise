@@ -30,7 +30,21 @@ export async function PATCH(request: NextRequest) {
     const order = await prisma.$transaction(async tx => {
       const current = await tx.order.findFirst({
         where: { id: input.orderId, branchId: session.branchId, status: input.expectedStatus },
-        include: { lines: { include: { menuItem: { include: { recipe: { include: { ingredients: { include: { ingredient: true } } } } } } } }
+        include: {
+          lines: {
+            include: {
+              menuItem: {
+                include: {
+                  recipe: {
+                    include: {
+                      ingredients: { include: { ingredient: true } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       });
       if (!current) throw new Error("ORDER_CONFLICT");
 
