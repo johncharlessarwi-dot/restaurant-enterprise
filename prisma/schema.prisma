@@ -138,6 +138,7 @@ model Order {
   table       DiningTable? @relation(fields: [tableId], references: [id], onDelete: SetNull)
   lines       OrderLine[]
   payments    Payment[]
+  stockDeductedAt DateTime?
   @@unique([branchId, orderNumber])
   @@index([branchId, status, createdAt])
 }
@@ -166,4 +167,56 @@ model Payment {
   createdAt       DateTime      @default(now())
   order           Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
   @@index([orderId, status])
+}
+
+
+model Ingredient {
+  id           String   @id @default(cuid())
+  branchId     String
+  name         String
+  unit         String
+  onHand       Decimal  @default(0) @db.Decimal(14, 3)
+  reorderLevel Decimal  @default(0) @db.Decimal(14, 3)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  branch       Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  recipeLines  RecipeIngredient[]
+  movements    StockMovement[]
+  @@unique([branchId, name])
+  @@index([branchId, isActive])
+}
+
+model Recipe {
+  id         String   @id @default(cuid())
+  menuItemId String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredients RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id           String     @id @default(cuid())
+  recipeId     String
+  ingredientId String
+  quantity     Decimal    @db.Decimal(14, 3)
+  recipe       Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  @@unique([recipeId, ingredientId])
+  @@index([ingredientId])
+}
+
+model StockMovement {
+  id           String     @id @default(cuid())
+  ingredientId String
+  type         String
+  quantity     Decimal    @db.Decimal(14, 3)
+  reason       String?
+  orderId      String?
+  createdById  String
+  createdAt    DateTime   @default(now())
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  @@index([ingredientId, createdAt])
+  @@index([orderId])
 }
