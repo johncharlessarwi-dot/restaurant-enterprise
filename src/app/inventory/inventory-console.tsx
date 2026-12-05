@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type Ingredient = { id: string; name: string; unit: string; onHand: string | number; reorderLevel: string | number };\ntype Movement = { id: string; type: string; quantity: string | number; reason: string | null; createdAt: string; ingredient: { name: string; unit: string } };
+type Ingredient = { id: string; name: string; unit: string; onHand: string | number; reorderLevel: string | number };
+type Movement = { id: string; type: string; quantity: string | number; reason: string | null; createdAt: string; ingredient: { name: string; unit: string } };
 export default function InventoryConsole() {
-  const [items, setItems] = useState<Ingredient[]>([]);\n  const [movements, setMovements] = useState<Movement[]>([]);
+  const [items, setItems] = useState<Ingredient[]>([]);
+  const [movements, setMovements] = useState<Movement[]>([]);
   const [name, setName] = useState("");
   const [unit, setUnit] = useState("kg");
   const [openingStock, setOpeningStock] = useState("0");
