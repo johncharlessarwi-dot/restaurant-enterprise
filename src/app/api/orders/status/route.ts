@@ -50,6 +50,8 @@ export async function PATCH(request: NextRequest) {
 
       if (input.status === "PREPARING" && !current.stockDeductedAt) {
         const required = new Map<string, Prisma.Decimal>();
+        const linesWithRecipes = current.lines.filter(line => (line.menuItem.recipe?.ingredients.length ?? 0) > 0).length;
+        if (linesWithRecipes > 0 && linesWithRecipes !== current.lines.length) throw new Error("INCOMPLETE_RECIPES");
         for (const line of current.lines) {
           for (const recipeLine of line.menuItem.recipe?.ingredients ?? []) {
             const amount = recipeLine.quantity.mul(line.quantity);
@@ -77,7 +79,7 @@ export async function PATCH(request: NextRequest) {
         },
         data: {
           status: input.status,
-          ...(input.status === "PREPARING" ? { stockDeductedAt: new Date() } : {})
+          ...(input.status === "PREPARING" && required.size > 0 ? { stockDeductedAt: new Date() } : {})
         }
       });
       if (changed.count !== 1) throw new Error("ORDER_CONFLICT");
@@ -90,6 +92,9 @@ export async function PATCH(request: NextRequest) {
     }
     if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
       return NextResponse.json({ error: "Insufficient ingredient stock. Order was not moved to preparation." }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "INCOMPLETE_RECIPES") {
+      return NextResponse.json({ error: "Configure recipes for every item in this order, or remove partial recipes, before starting preparation." }, { status: 409 });
     }
     return NextResponse.json({ error: "Unable to update order status safely." }, { status: 500 });
   }
