@@ -1,5 +1,3 @@
-@import "tailwindcss";
-
 :root { color-scheme: dark; --bg: #090d13; --panel: #111923; --line: #253140; --muted: #91a0b2; --gold: #e5b75b; }
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
