@@ -13,6 +13,19 @@ const adjustmentSchema = z.object({
   reason: z.string().trim().min(3).max(250)
 }).strict();
 
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!hasPermission(session.role as Role, "inventory:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  const movements = await prisma.stockMovement.findMany({
+    where: { ingredient: { branchId: session.branchId } },
+    include: { ingredient: { select: { name: true, unit: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 100
+  });
+  return NextResponse.json({ movements });
+}
+
 export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
