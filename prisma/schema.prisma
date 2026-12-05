@@ -62,6 +62,7 @@ model Branch {
   orders         Order[]
   tables         DiningTable[]
   menuItems      MenuItem[]
+  ingredients    Ingredient[]
   @@unique([organizationId, code])
   @@index([organizationId, isActive])
 }
@@ -106,6 +107,7 @@ model MenuItem {
   updatedAt   DateTime @updatedAt
   branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
   orderLines  OrderLine[]
+  recipe      Recipe?
   @@index([branchId, category, isAvailable])
 }
 
