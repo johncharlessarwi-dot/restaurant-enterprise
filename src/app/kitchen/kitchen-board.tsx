@@ -33,7 +33,10 @@ export default function KitchenBoard({ role }: { role: string }) {
   }, []);
 
   useEffect(() => {
-    void refresh().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to load orders."));
+    const load = () => refresh().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to load orders."));
+    void load();
+    const interval = window.setInterval(load, 20000);
+    return () => window.clearInterval(interval);
   }, [refresh]);
 
   async function advance(order: KitchenOrder) {
