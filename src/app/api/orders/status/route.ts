@@ -28,6 +28,7 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const order = await prisma.$transaction(async tx => {
+      let stockWasDeducted = false;
       const current = await tx.order.findFirst({
         where: { id: input.orderId, branchId: session.branchId, status: input.expectedStatus },
         include: {
@@ -70,6 +71,7 @@ export async function PATCH(request: NextRequest) {
             orderId: current.id, createdById: session.userId
           }});
         }
+        stockWasDeducted = required.size > 0;
       }
 
       const changed = await tx.order.updateMany({
@@ -79,7 +81,7 @@ export async function PATCH(request: NextRequest) {
         },
         data: {
           status: input.status,
-          ...(input.status === "PREPARING" && required.size > 0 ? { stockDeductedAt: new Date() } : {})
+          ...(input.status === "PREPARING" && stockWasDeducted ? { stockDeductedAt: new Date() } : {})
         }
       });
       if (changed.count !== 1) throw new Error("ORDER_CONFLICT");
