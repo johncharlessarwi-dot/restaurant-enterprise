@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { hasPermission, type Role } from "@/lib/access-control";
 import LogoutButton from "../logout-button";
@@ -15,15 +16,15 @@ export default async function OrdersPage() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <a className="brand" href="/">RESTAURANT <span>ENTERPRISE</span></a>
+        <Link className="brand" href="/">RESTAURANT <span>ENTERPRISE</span></Link>
         <p className="subtle" style={{ fontSize: 11, marginTop: 8 }}>OPERATIONS PLATFORM</p>
         <nav>
           <div className="nav-label">WORKSPACE</div>
-          <a className="nav-link" href="/">Overview</a>
-          <a className="nav-link active" href="/orders">Orders &amp; POS</a>
-          <a className="nav-link" href="/kitchen">Kitchen display</a>
-          <a className="nav-link" href="/inventory">Inventory</a>
-          <a className="nav-link" href="/purchasing">Suppliers &amp; purchasing</a>
+          <Link className="nav-link" href="/">Overview</Link>
+          <Link className="nav-link active" href="/orders">Orders &amp; POS</Link>
+          <Link className="nav-link" href="/kitchen">Kitchen display</Link>
+          <Link className="nav-link" href="/inventory">Inventory</Link>
+          <Link className="nav-link" href="/purchasing">Suppliers &amp; purchasing</Link>
         </nav>
         <div className="panel" style={{ marginTop: 30, padding: 14 }}>
           <div className="eyebrow">Active branch</div>
