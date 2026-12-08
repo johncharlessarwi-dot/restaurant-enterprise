@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 type MenuItem = { id: string; name: string; description: string | null; category: string; price: string | number };
 type OrderLine = { id: string; itemName: string; quantity: number; lineTotal: string | number };
+type DiningTable = { id: string; label: string; capacity: number };
 type Order = { id: string; orderNumber: number; status: string; total: string | number; tableId: string | null; createdAt: string; lines: OrderLine[] };
 
 export default function OrderConsole({ branchId, canCreate }: { branchId: string; canCreate: boolean }) {
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [tables, setTables] = useState<DiningTable[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState("");
   const [tableId, setTableId] = useState("");
@@ -19,14 +21,20 @@ export default function OrderConsole({ branchId, canCreate }: { branchId: string
   const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async () => {
-    const [menuResponse, orderResponse] = await Promise.all([
+    const [menuResponse, orderResponse, tableResponse] = await Promise.all([
       fetch("/api/menu", { cache: "no-store" }),
-      fetch("/api/orders", { cache: "no-store" })
+      fetch("/api/orders", { cache: "no-store" }),
+      fetch("/api/tables", { cache: "no-store" })
     ]);
-    const [menuData, orderData] = await Promise.all([menuResponse.json(), orderResponse.json()]);
-    if (!menuResponse.ok || !orderResponse.ok) throw new Error(menuData.error || orderData.error || "Unable to load restaurant data.");
+    const [menuData, orderData, tableData] = await Promise.all([
+      menuResponse.json(), orderResponse.json(), tableResponse.json()
+    ]);
+    if (!menuResponse.ok || !orderResponse.ok || !tableResponse.ok) {
+      throw new Error(menuData.error || orderData.error || tableData.error || "Unable to load restaurant data.");
+    }
     setMenu(menuData.items);
     setOrders(orderData.orders);
+    setTables(tableData.tables.filter((table: DiningTable & { isActive?: boolean }) => table.isActive !== false));
   }, []);
 
   useEffect(() => {
@@ -98,7 +106,7 @@ export default function OrderConsole({ branchId, canCreate }: { branchId: string
         {selectedItems.length ? <ul className="ticket-lines">{selectedItems.map(item => <li key={item.id}><span>{quantities[item.id]} × {item.name}</span><strong>{money(Number(item.price) * quantities[item.id])}</strong></li>)}</ul> : <p className="subtle">Your ticket is empty. Add items from the menu.</p>}
         <div className="ticket-total"><span>Estimated total</span><strong>{money(total)}</strong></div>
         {canCreate ? <form className="inventory-form" onSubmit={placeOrder}>
-          <label>Table ID (optional)<input value={tableId} onChange={event => setTableId(event.target.value)} maxLength={128} placeholder="Leave blank for takeaway" /></label>
+          <label>Dining table<select value={tableId} onChange={event => setTableId(event.target.value)}><option value="">Takeaway / no table</option>{tables.map(table => <option key={table.id} value={table.id}>{table.label} · {table.capacity} seats</option>)}</select></label>
           <label>Kitchen notes<input value={notes} onChange={event => setNotes(event.target.value)} maxLength={1000} placeholder="Allergy or preparation notes" /></label>
           <button className="kitchen-action" disabled={busy || !selectedItems.length}>{busy ? "Sending order…" : "Send order to kitchen"}</button>
         </form> : <p className="subtle">Your role can view orders but cannot create them.</p>}
