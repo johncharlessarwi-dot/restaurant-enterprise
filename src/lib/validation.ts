@@ -10,4 +10,12 @@ export const createOrderSchema = z.object({
   notes: z.string().trim().max(1000).optional()
 }).strict();
 
+export const recordPaymentSchema = z.object({
+  orderId: z.string().min(1).max(128),
+  amount: z.number().positive().max(100000000),
+  method: z.enum(["CASH", "CARD", "MOBILE_MONEY"]),
+  idempotencyKey: z.string().uuid()
+}).strict();
+
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
