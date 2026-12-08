@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
 import { recordPaymentSchema } from "@/lib/validation";
+import { confirmedPaymentStatus, hasUnresolvedPayment, type PaymentMethod } from "@/lib/payment-workflow";
 
 export const runtime = "nodejs";
 
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
       if (!order) throw new Error("ORDER_NOT_FOUND");
       if (["CANCELLED", "DRAFT"].includes(order.status)) throw new Error("ORDER_NOT_PAYABLE");
 
-      if (order.payments.some(payment => payment.status === "PENDING")) {
+      if (hasUnresolvedPayment(order.payments)) {
         throw new Error("PAYMENT_AWAITING_CONFIRMATION");
       }
       const paid = order.payments.reduce((sum, payment) => sum.add(payment.amount), new Prisma.Decimal(0));
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
           orderId: order.id,
           amount,
           method: input.method,
-          status: input.method === "CASH" ? "PAID" : "PENDING",
+          status: confirmedPaymentStatus(input.method as PaymentMethod),
           idempotencyKey: input.idempotencyKey
         }
       });
