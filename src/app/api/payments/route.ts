@@ -42,6 +42,9 @@ export async function POST(request: NextRequest) {
       if (!order) throw new Error("ORDER_NOT_FOUND");
       if (["CANCELLED", "DRAFT"].includes(order.status)) throw new Error("ORDER_NOT_PAYABLE");
 
+      if (order.payments.some(payment => payment.status === "PENDING")) {
+        throw new Error("PAYMENT_AWAITING_CONFIRMATION");
+      }
       const paid = order.payments.reduce((sum, payment) => sum.add(payment.amount), new Prisma.Decimal(0));
       const due = new Prisma.Decimal(order.total).sub(paid);
       const amount = new Prisma.Decimal(input.amount.toFixed(2));
@@ -67,6 +70,7 @@ export async function POST(request: NextRequest) {
     if (code === "ORDER_NOT_FOUND") return NextResponse.json({ error: "Order not found in your active branch." }, { status: 404 });
     if (code === "ORDER_NOT_PAYABLE") return NextResponse.json({ error: "This order cannot accept payment." }, { status: 409 });
     if (code === "INVALID_PAYMENT_AMOUNT") return NextResponse.json({ error: "Payment exceeds the outstanding balance." }, { status: 409 });
+    if (code === "PAYMENT_AWAITING_CONFIRMATION") return NextResponse.json({ error: "An external payment is still awaiting provider confirmation." }, { status: 409 });
     if (code === "IDEMPOTENCY_KEY_REUSED") return NextResponse.json({ error: "Idempotency key was already used for a different payment." }, { status: 409 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "Payment request was already processed. Refresh the bill before retrying." }, { status: 409 });
