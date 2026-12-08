@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
 import { canTransitionOrder } from "@/lib/order-workflow";
+import { calculateRequiredIngredients, hasCompleteRecipes } from "@/lib/stock-consumption";
 
 export const runtime = "nodejs";
 const updateStatusSchema = z.object({
@@ -50,15 +51,8 @@ export async function PATCH(request: NextRequest) {
       if (!current) throw new Error("ORDER_CONFLICT");
 
       if (input.status === "PREPARING" && !current.stockDeductedAt) {
-        const required = new Map<string, Prisma.Decimal>();
-        const linesWithRecipes = current.lines.filter(line => (line.menuItem.recipe?.ingredients.length ?? 0) > 0).length;
-        if (linesWithRecipes !== current.lines.length) throw new Error("INCOMPLETE_RECIPES");
-        for (const line of current.lines) {
-          for (const recipeLine of line.menuItem.recipe?.ingredients ?? []) {
-            const amount = recipeLine.quantity.mul(line.quantity);
-            required.set(recipeLine.ingredientId, (required.get(recipeLine.ingredientId) ?? new Prisma.Decimal(0)).add(amount));
-          }
-        }
+        if (!hasCompleteRecipes(current.lines)) throw new Error("INCOMPLETE_RECIPES");
+        const required = calculateRequiredIngredients(current.lines);
         for (const [ingredientId, quantity] of required) {
           const changed = await tx.ingredient.updateMany({
             where: { id: ingredientId, branchId: session.branchId, isActive: true, onHand: { gte: quantity } },
