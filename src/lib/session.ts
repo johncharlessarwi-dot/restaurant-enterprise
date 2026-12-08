@@ -13,7 +13,7 @@ export async function getSession():Promise<SessionClaims|null>{
  try{
   const {payload}=await jwtVerify(token,secretKey(),{issuer:"restaurant-enterprise-rms",audience:"restaurant-enterprise-rms-app",algorithms:["HS256"]});
   if(typeof payload.userId!=="string"||typeof payload.organizationId!=="string"||typeof payload.branchId!=="string")return null;
-  const membership=await prisma.membership.findFirst({where:{userId:payload.userId,branchId:payload.branchId,user:{organizationId:payload.organizationId,isActive:true,organization:{isActive:true}},branch:{isActive:true}},select:{role:true,user:{select:{email:true,name:true}}}});
+  const membership=await prisma.membership.findFirst({where:{userId:payload.userId,branchId:payload.branchId,user:{organizationId:payload.organizationId,isActive:true,organization:{isActive:true}},branch:{isActive:true,organizationId:payload.organizationId}},select:{role:true,user:{select:{email:true,name:true}}}});
   if(!membership)return null;
   return {userId:payload.userId,organizationId:payload.organizationId,branchId:payload.branchId,role:membership.role,email:membership.user.email,name:membership.user.name};
  }catch{return null;}
