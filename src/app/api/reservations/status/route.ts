@@ -3,20 +3,12 @@ import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { hasPermission, type Role } from "@/lib/access-control";
 import { prisma } from "@/lib/prisma";
+import { canTransitionReservation, type ReservationState } from "@/lib/reservation-workflow";
 
 const updateSchema = z.object({
   reservationId: z.string().min(1).max(128),
   status: z.enum(["CHECKED_IN", "SEATED", "COMPLETED", "CANCELLED", "NO_SHOW"])
 }).strict();
-
-const transitions: Record<string, readonly string[]> = {
-  BOOKED: ["CHECKED_IN", "CANCELLED", "NO_SHOW"],
-  CHECKED_IN: ["SEATED", "CANCELLED"],
-  SEATED: ["COMPLETED"],
-  COMPLETED: [],
-  CANCELLED: [],
-  NO_SHOW: []
-};
 
 export async function PATCH(request: NextRequest) {
   const session = await getSession();
@@ -31,7 +23,7 @@ export async function PATCH(request: NextRequest) {
     select: { id: true, status: true }
   });
   if (!current) return NextResponse.json({ error: "Reservation not found." }, { status: 404 });
-  if (!transitions[current.status].includes(input.status)) {
+  if (!canTransitionReservation(current.status as ReservationState, input.status as ReservationState)) {
     return NextResponse.json({ error: `Cannot move a ${current.status.toLowerCase()} reservation to ${input.status.toLowerCase()}.` }, { status: 409 });
   }
   const updated = await prisma.reservation.updateMany({
