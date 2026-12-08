@@ -28,7 +28,7 @@ enum OrderStatus {
   CANCELLED
 }
 
-enum PaymentStatus {
+enum ReservationStatus {\n  BOOKED\n  CHECKED_IN\n  SEATED\n  COMPLETED\n  CANCELLED\n  NO_SHOW\n}\n\nenum PaymentStatus {
   PENDING
   AUTHORIZED
   PAID
@@ -282,3 +282,4 @@ model PurchaseOrderLine {
   @@unique([purchaseOrderId, ingredientId])
   @@index([ingredientId])
 }
+\n\nmodel Reservation {\n  id             String            @id @default(cuid())\n  branchId       String\n  tableId        String?\n  createdById    String\n  customerName   String\n  customerPhone  String\n  partySize      Int\n  startsAt       DateTime\n  durationMinutes Int              @default(90)\n  status         ReservationStatus @default(BOOKED)\n  notes          String?\n  createdAt      DateTime          @default(now())\n  updatedAt      DateTime          @updatedAt\n  branch         Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)\n  table          DiningTable?      @relation(fields: [tableId], references: [id], onDelete: SetNull)\n  createdBy      User              @relation(fields: [createdById], references: [id], onDelete: Restrict)\n  @@index([branchId, startsAt, status])\n  @@index([tableId, startsAt, status])\n  @@index([branchId, customerPhone])\n}\n
