@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { reservationWindowsOverlap } from "@/lib/reservation-workflow";
 import { hasPermission, type Role } from "@/lib/access-control";
 
 export const runtime = "nodejs";
@@ -70,10 +71,10 @@ export async function POST(request: NextRequest) {
           },
           select: { startsAt: true, durationMinutes: true }
         });
-        const overlaps = nearby.some(existing => {
-          const existingEnd = existing.startsAt.getTime() + existing.durationMinutes * 60_000;
-          return existing.startsAt.getTime() < endsAt.getTime() && existingEnd > startsAt.getTime();
-        });
+        const overlaps = nearby.some(existing => reservationWindowsOverlap(
+          { startsAt, durationMinutes: input.durationMinutes },
+          { startsAt: existing.startsAt, durationMinutes: existing.durationMinutes }
+        ));
         if (overlaps) throw new Error("TABLE_TIME_CONFLICT");
       }
       return tx.reservation.create({
