@@ -82,6 +82,7 @@ model Branch {
   ingredients    Ingredient[]
   suppliers      Supplier[]
   purchaseOrders PurchaseOrder[]
+  reservations   Reservation[]
   @@unique([organizationId, code])
   @@index([organizationId, isActive])
 }
@@ -98,6 +99,7 @@ model User {
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   memberships    Membership[]
   createdOrders  Order[]        @relation("OrderCreator")
+  createdReservations Reservation[]
   @@unique([organizationId, email])
   @@index([organizationId, isActive])
 }
@@ -138,6 +140,7 @@ model DiningTable {
   isActive  Boolean  @default(true)
   branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
   orders    Order[]
+  reservations Reservation[]
   @@unique([branchId, label])
 }
 
