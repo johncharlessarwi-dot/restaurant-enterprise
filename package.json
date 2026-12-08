@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
@@ -29,6 +29,8 @@
     "prisma": "^6.19.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4",
-    "tsx": "^4.20.6"
+    "tsx": "^4.20.6",
+    "eslint": "^9.39.1",
+    "eslint-config-next": "^15.5.7"
   }
 }
