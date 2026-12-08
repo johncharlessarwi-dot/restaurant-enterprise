@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import RecipeEditor from "./recipe-editor";
 
 type Ingredient = { id: string; name: string; unit: string; onHand: string | number; reorderLevel: string | number };
 type Movement = { id: string; type: string; quantity: string | number; reason: string | null; createdAt: string; ingredient: { name: string; unit: string } };
@@ -78,6 +79,7 @@ export default function InventoryConsole() {
         <button className="kitchen-action" disabled={busy || !selected}>Record movement</button>
       </form>
     </div>
+    <div style={{ marginTop: 16 }}><RecipeEditor /></div>
     <div className="panel inventory-table">
       <h2 className="section-title">Current stock</h2>
       {items.length === 0 ? <p className="subtle">No ingredients added for this branch yet.</p> : <div className="table-scroll"><table><thead><tr><th>Ingredient</th><th>On hand</th><th>Unit</th><th>Reorder at</th><th>Level</th></tr></thead><tbody>{items.map(item => {
