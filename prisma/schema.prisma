@@ -28,6 +28,15 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum ReservationStatus {
+  BOOKED
+  CHECKED_IN
+  SEATED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
 enum PaymentStatus {
   PENDING
   AUTHORIZED
@@ -73,6 +82,7 @@ model Branch {
   ingredients    Ingredient[]
   suppliers      Supplier[]
   purchaseOrders PurchaseOrder[]
+  reservations   Reservation[]
   @@unique([organizationId, code])
   @@index([organizationId, isActive])
 }
@@ -89,6 +99,7 @@ model User {
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   memberships    Membership[]
   createdOrders  Order[]        @relation("OrderCreator")
+  createdReservations Reservation[]
   @@unique([organizationId, email])
   @@index([organizationId, isActive])
 }
@@ -129,6 +140,7 @@ model DiningTable {
   isActive  Boolean  @default(true)
   branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
   orders    Order[]
+  reservations Reservation[]
   @@unique([branchId, label])
 }
 
@@ -281,4 +293,27 @@ model PurchaseOrderLine {
   ingredient      Ingredient    @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
   @@unique([purchaseOrderId, ingredientId])
   @@index([ingredientId])
+}
+
+
+model Reservation {
+  id             String            @id @default(cuid())
+  branchId       String
+  tableId        String?
+  createdById    String
+  customerName   String
+  customerPhone  String
+  partySize      Int
+  startsAt       DateTime
+  durationMinutes Int              @default(90)
+  status         ReservationStatus @default(BOOKED)
+  notes          String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  branch         Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  table          DiningTable?      @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  createdBy      User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  @@index([branchId, startsAt, status])
+  @@index([tableId, startsAt, status])
+  @@index([branchId, customerPhone])
 }

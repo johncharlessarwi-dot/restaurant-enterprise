@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import RecipeEditor from "./recipe-editor";
 
 type Ingredient = { id: string; name: string; unit: string; onHand: string | number; reorderLevel: string | number };
 type Movement = { id: string; type: string; quantity: string | number; reason: string | null; createdAt: string; ingredient: { name: string; unit: string } };
@@ -20,10 +21,14 @@ export default function InventoryConsole() {
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    const response = await fetch("/api/inventory", { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Unable to load inventory.");
+    const [inventoryResponse, movementResponse] = await Promise.all([
+      fetch("/api/inventory", { cache: "no-store" }),
+      fetch("/api/inventory/adjust", { cache: "no-store" })
+    ]);
+    const [data, movementData] = await Promise.all([inventoryResponse.json(), movementResponse.json()]);
+    if (!inventoryResponse.ok || !movementResponse.ok) throw new Error(data.error || movementData.error || "Unable to load inventory.");
     setItems(data.ingredients);
+    setMovements(movementData.movements);
     setSelected(current => current || data.ingredients[0]?.id || "");
   }, []);
   useEffect(() => { void refresh().catch(e => setError(e instanceof Error ? e.message : "Unable to load inventory.")); }, [refresh]);
@@ -74,12 +79,17 @@ export default function InventoryConsole() {
         <button className="kitchen-action" disabled={busy || !selected}>Record movement</button>
       </form>
     </div>
+    <div style={{ marginTop: 16 }}><RecipeEditor /></div>
     <div className="panel inventory-table">
       <h2 className="section-title">Current stock</h2>
       {items.length === 0 ? <p className="subtle">No ingredients added for this branch yet.</p> : <div className="table-scroll"><table><thead><tr><th>Ingredient</th><th>On hand</th><th>Unit</th><th>Reorder at</th><th>Level</th></tr></thead><tbody>{items.map(item => {
         const low = Number(item.onHand) <= Number(item.reorderLevel);
         return <tr key={item.id}><td>{item.name}</td><td>{Number(item.onHand).toLocaleString()}</td><td>{item.unit}</td><td>{Number(item.reorderLevel).toLocaleString()}</td><td><span className={low ? "stock-low" : "stock-ok"}>{low ? "LOW STOCK" : "IN STOCK"}</span></td></tr>;
       })}</tbody></table></div>}
+    </div>
+    <div className="panel inventory-table" style={{ marginTop: 16 }}>
+      <h2 className="section-title">Recent stock movements</h2>
+      {!movements.length ? <p className="subtle">No stock movements have been recorded yet.</p> : <div className="table-scroll"><table><thead><tr><th>Ingredient</th><th>Movement</th><th>Quantity</th><th>Reason</th><th>Recorded</th></tr></thead><tbody>{movements.slice(0, 20).map(movement => <tr key={movement.id}><td>{movement.ingredient.name}</td><td>{movement.type}</td><td>{Number(movement.quantity).toLocaleString()} {movement.ingredient.unit}</td><td>{movement.reason || "—"}</td><td>{new Date(movement.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
     </div>
   </section>;
 }

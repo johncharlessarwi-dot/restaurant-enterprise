@@ -2,12 +2,12 @@ export type Role = "OWNER" | "ADMIN" | "MANAGER" | "WAITER" | "CASHIER" | "KITCH
 export type Permission =
   | "users:manage" | "menu:manage" | "orders:create" | "orders:update"
   | "orders:view" | "payments:process" | "receipts:issue"
-  | "inventory:manage" | "reports:view" | "settings:manage";
+  | "inventory:manage" | "reports:view" | "settings:manage" | "tables:manage";
 
 const permissions: Record<Role, readonly Permission[]> = {
-  OWNER: ["users:manage","menu:manage","orders:create","orders:update","orders:view","payments:process","receipts:issue","inventory:manage","reports:view","settings:manage"],
-  ADMIN: ["users:manage","menu:manage","orders:view","inventory:manage","reports:view","settings:manage"],
-  MANAGER: ["menu:manage","orders:view","inventory:manage","reports:view"],
+  OWNER: ["users:manage","menu:manage","orders:create","orders:update","orders:view","payments:process","receipts:issue","inventory:manage","reports:view","settings:manage","tables:manage"],
+  ADMIN: ["users:manage","menu:manage","orders:view","inventory:manage","reports:view","settings:manage","tables:manage"],
+  MANAGER: ["menu:manage","orders:view","inventory:manage","reports:view","tables:manage"],
   WAITER: ["orders:create","orders:update","orders:view"],
   CASHIER: ["orders:view","payments:process","receipts:issue"],
   KITCHEN: ["orders:view","orders:update"],

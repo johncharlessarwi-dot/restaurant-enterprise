@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { hasPermission, type Role } from "@/lib/access-control";
 import KitchenBoard from "./kitchen-board";
@@ -13,7 +14,7 @@ export default async function KitchenPage() {
     <div className="main">
       <header className="topbar">
         <div><div className="eyebrow">Restaurant operations</div><h1>Kitchen display</h1><p className="subtle">{session.name} · {session.role} · Active branch queue</p></div>
-        <a className="logout-button" href="/">Dashboard</a>
+        <Link className="logout-button" href="/">Dashboard</Link>
       </header>
       <KitchenBoard role={session.role} />
     </div>
