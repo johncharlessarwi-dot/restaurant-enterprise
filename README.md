@@ -33,7 +33,7 @@ The implementation is planned to support multiple organizations and branches, br
 Never commit real credentials, database URLs, API keys, or production data.
 
 ## Project status
-Initial public foundation. Authentication, database-backed workflows, payments, inventory transactions, and deployment configuration are being implemented in staged, testable increments. Do not use this foundation for live financial operations until those controls are complete.
+Increment 1 foundations now include branch-scoped authentication, menu/order APIs, waiter POS, kitchen queue, inventory movements, supplier purchasing, and cashier bill/payment recording. Cash is recorded as paid at the till; card and mobile-money entries remain pending until a provider callback is integrated. Reservation workflows, provider settlement, stock deduction from recipes, reporting, production database verification, and end-to-end acceptance remain open. Do not use for live financial operations until those controls are complete.
 
 ## License
 MIT
