@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
       const order = await tx.order.findFirst({
         where: { id: input.orderId, branchId: session.branchId },
-        include: { payments: { where: { status: { in: ["PAID", "AUTHORIZED"] } } } }
+        include: { payments: true }
       });
       if (!order) throw new Error("ORDER_NOT_FOUND");
       if (["CANCELLED", "DRAFT"].includes(order.status)) throw new Error("ORDER_NOT_PAYABLE");
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       if (hasUnresolvedPayment(order.payments)) {
         throw new Error("PAYMENT_AWAITING_CONFIRMATION");
       }
-      const paid = order.payments.reduce((sum, payment) => sum.add(payment.amount), new Prisma.Decimal(0));
+      const paid = order.payments.filter(payment => payment.status === "PAID" || payment.status === "AUTHORIZED").reduce((sum, payment) => sum.add(payment.amount), new Prisma.Decimal(0));
       const due = new Prisma.Decimal(order.total).sub(paid);
       const amount = new Prisma.Decimal(input.amount.toFixed(2));
       if (amount.gt(due) || amount.lte(0)) throw new Error("INVALID_PAYMENT_AMOUNT");
