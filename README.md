@@ -33,7 +33,7 @@ The implementation is planned to support multiple organizations and branches, br
 Never commit real credentials, database URLs, API keys, or production data.
 
 ## Project status
-Increment 1 foundations now include branch-scoped authentication, menu/order APIs, waiter POS, kitchen queue, inventory movements, supplier purchasing, and cashier bill/payment recording. Cash is recorded as paid at the till; card and mobile-money entries remain pending until a provider callback is integrated. Reservation workflows, provider settlement, stock deduction from recipes, reporting, production database verification, and end-to-end acceptance remain open. Do not use for live financial operations until those controls are complete.
+Increment 1 foundations now include branch-scoped authentication, menu/order APIs, waiter POS, kitchen queue, inventory movements, supplier purchasing, cashier bill/payment recording, and table reservations. Reservation booking validates guest details, table capacity, table time conflicts, and status transitions; managers/admins can configure branch tables, while waiters can assign those tables to POS orders. Cash is recorded as paid at the till; card and mobile-money entries remain pending until a provider callback is integrated. Provider settlement, stock deduction from recipes, sales reporting, production database verification, and end-to-end acceptance remain open. Do not use for live financial operations until those controls are complete.
 
 ## License
 MIT
