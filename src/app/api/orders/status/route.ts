@@ -52,7 +52,7 @@ export async function PATCH(request: NextRequest) {
       if (input.status === "PREPARING" && !current.stockDeductedAt) {
         const required = new Map<string, Prisma.Decimal>();
         const linesWithRecipes = current.lines.filter(line => (line.menuItem.recipe?.ingredients.length ?? 0) > 0).length;
-        if (linesWithRecipes > 0 && linesWithRecipes !== current.lines.length) throw new Error("INCOMPLETE_RECIPES");
+        if (linesWithRecipes !== current.lines.length) throw new Error("INCOMPLETE_RECIPES");
         for (const line of current.lines) {
           for (const recipeLine of line.menuItem.recipe?.ingredients ?? []) {
             const amount = recipeLine.quantity.mul(line.quantity);
