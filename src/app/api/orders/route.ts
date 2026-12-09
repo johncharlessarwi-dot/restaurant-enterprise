@@ -31,7 +31,9 @@ export async function POST(request:NextRequest){
    });
    const subtotal=lines.reduce((sum,line)=>sum.add(line.lineTotal),new Prisma.Decimal(0));
    const counter=await tx.branch.update({where:{id:session.branchId},data:{nextOrderNumber:{increment:1}},select:{nextOrderNumber:true}});
-   return tx.order.create({data:{branchId:session.branchId,createdById:session.userId,tableId:input.tableId,orderNumber:counter.nextOrderNumber-1,status:"PLACED",subtotal,tax:new Prisma.Decimal(0),total:subtotal,notes:input.notes,lines:{create:lines}},include:{lines:true}});
+   const created=await tx.order.create({data:{branchId:session.branchId,createdById:session.userId,tableId:input.tableId,orderNumber:counter.nextOrderNumber-1,status:"PLACED",subtotal,tax:new Prisma.Decimal(0),total:subtotal,notes:input.notes,lines:{create:lines}},include:{lines:true}});
+   await tx.auditLog.create({data:{organizationId:session.organizationId,branchId:session.branchId,actorUserId:session.userId,action:"ORDER_PLACED",entityType:"Order",entityId:created.id,metadata:{orderNumber:created.orderNumber,total:created.total.toString(),lineCount:created.lines.length}}});
+   return created;
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   return NextResponse.json({order},{status:201});
  }catch(error){
