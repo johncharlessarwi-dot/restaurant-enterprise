@@ -36,7 +36,7 @@ enum PaymentStatus {
   REFUNDED
 }
 
-enum PurchaseOrderStatus {
+enum ReservationStatus {\n  BOOKED\n  CANCELLED\n  SEATED\n  COMPLETED\n}\n\nenum PurchaseOrderStatus {
   DRAFT
   ORDERED
   PARTIALLY_RECEIVED
@@ -88,7 +88,7 @@ model User {
   updatedAt      DateTime       @updatedAt
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   memberships    Membership[]
-  createdOrders  Order[]        @relation("OrderCreator")
+  createdOrders  Order[]        @relation("OrderCreator")\n  auditLogs      AuditLog[]
   @@unique([organizationId, email])
   @@index([organizationId, isActive])
 }
@@ -282,3 +282,4 @@ model PurchaseOrderLine {
   @@unique([purchaseOrderId, ingredientId])
   @@index([ingredientId])
 }
+\n\nmodel Reservation {\n  id             String            @id @default(cuid())\n  branchId       String\n  tableId        String?\n  customerName   String\n  customerPhone  String\n  guests         Int\n  startsAt       DateTime\n  endsAt         DateTime\n  status         ReservationStatus @default(BOOKED)\n  notes          String?\n  createdById    String?\n  createdAt      DateTime          @default(now())\n  updatedAt      DateTime          @updatedAt\n  branch         Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)\n  table          DiningTable?      @relation(fields: [tableId], references: [id], onDelete: SetNull)\n  @@index([branchId, startsAt, endsAt, status])\n  @@index([tableId, startsAt, endsAt, status])\n}\n\nmodel AuditLog {\n  id             String   @id @default(cuid())\n  organizationId String\n  branchId       String\n  actorUserId    String\n  action         String\n  entityType     String\n  entityId       String\n  metadata       Json?\n  createdAt      DateTime @default(now())\n  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)\n  actor          User     @relation(fields: [actorUserId], references: [id], onDelete: Restrict)\n  @@index([organizationId, createdAt])\n  @@index([branchId, entityType, entityId])\n}\n
