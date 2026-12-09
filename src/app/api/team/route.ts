@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { hasPermission,type Role } from "@/lib/access-control";
 export const runtime="nodejs";
-const inviteSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254),password:z.string().min(12).max(128),role:z.enum(["ADMIN","MANAGER","WAITER","CASHIER","KITCHEN","INVENTORY"])}).strict();
+const inviteSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254),password:z.string().min(12).max(128),role:z.enum(["ADMIN","MANAGER","WAITER","CASHIER","KITCHEN","CHEF","CUSTOMER","INVENTORY"])}).strict();
 export async function GET(){
  const session=await getSession();if(!session)return NextResponse.json({error:"Authentication required."},{status:401});
  if(!hasPermission(session.role as Role,"users:manage"))return NextResponse.json({error:"Forbidden."},{status:403});
