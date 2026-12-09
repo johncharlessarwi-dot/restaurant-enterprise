@@ -32,6 +32,7 @@ export async function PATCH(request: NextRequest) {
       const current = await tx.order.findFirst({
         where: { id: input.orderId, branchId: session.branchId, status: input.expectedStatus },
         include: {
+          payments: { where: { status: "PAID" }, select: { amount: true } },
           lines: {
             include: {
               menuItem: {
@@ -48,6 +49,9 @@ export async function PATCH(request: NextRequest) {
         }
       });
       if (!current) throw new Error("ORDER_CONFLICT");
+      const paidAmount = current.payments.reduce((sum, payment) => sum.add(payment.amount), new Prisma.Decimal(0));
+      if (input.status === "COMPLETED" && paidAmount.lt(current.total)) throw new Error("UNPAID_ORDER");
+      if (input.status === "CANCELLED" && paidAmount.gt(0)) throw new Error("PAYMENT_REFUND_REQUIRED");
 
       if (input.status === "PREPARING" && !current.stockDeductedAt) {
         const required = new Map<string, Prisma.Decimal>();
@@ -96,6 +100,12 @@ export async function PATCH(request: NextRequest) {
     }
     if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
       return NextResponse.json({ error: "Insufficient ingredient stock. Order was not moved to preparation." }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "UNPAID_ORDER") {
+      return NextResponse.json({ error: "The order must be fully paid before it can be completed and the table released." }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "PAYMENT_REFUND_REQUIRED") {
+      return NextResponse.json({ error: "A paid order cannot be cancelled until a verified refund workflow is completed." }, { status: 409 });
     }
     if (error instanceof Error && error.message === "INCOMPLETE_RECIPES") {
       return NextResponse.json({ error: "Configure recipes for every item in this order, or remove partial recipes, before starting preparation." }, { status: 409 });
