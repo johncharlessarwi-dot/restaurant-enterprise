@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
   if (!hasPermission(session.role as Role, "orders:view")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   const from = request.nextUrl.searchParams.get("from");
   const to = request.nextUrl.searchParams.get("to");
+  if ((from && !Number.isFinite(new Date(from).getTime())) || (to && !Number.isFinite(new Date(to).getTime()))) return NextResponse.json({ error: "Invalid reservation date filter." }, { status: 400 });
   const where = { branchId: session.branchId, ...(from || to ? { startsAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lt: new Date(to) } : {}) } } : {}) };
   const reservations = await prisma.reservation.findMany({ where, include: { table: { select: { id: true, label: true, capacity: true } } }, orderBy: { startsAt: "asc" }, take: 250 });
   return NextResponse.json({ reservations });
