@@ -36,7 +36,14 @@ enum PaymentStatus {
   REFUNDED
 }
 
-enum ReservationStatus {\n  BOOKED\n  CANCELLED\n  SEATED\n  COMPLETED\n}\n\nenum PurchaseOrderStatus {
+enum ReservationStatus {
+  BOOKED
+  CANCELLED
+  SEATED
+  COMPLETED
+}
+
+enum PurchaseOrderStatus {
   DRAFT
   ORDERED
   PARTIALLY_RECEIVED
@@ -54,6 +61,7 @@ model Organization {
   updatedAt DateTime @updatedAt
   branches  Branch[]
   users     User[]
+  auditLogs AuditLog[]
 }
 
 model Branch {
@@ -73,6 +81,7 @@ model Branch {
   ingredients    Ingredient[]
   suppliers      Supplier[]
   purchaseOrders PurchaseOrder[]
+  reservations Reservation[]
   @@unique([organizationId, code])
   @@index([organizationId, isActive])
 }
@@ -88,7 +97,9 @@ model User {
   updatedAt      DateTime       @updatedAt
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   memberships    Membership[]
-  createdOrders  Order[]        @relation("OrderCreator")\n  auditLogs      AuditLog[]
+  createdOrders  Order[]        @relation("OrderCreator")
+  auditLogs      AuditLog[]
+  auditLogs      AuditLog[]
   @@unique([organizationId, email])
   @@index([organizationId, isActive])
 }
@@ -129,6 +140,7 @@ model DiningTable {
   isActive  Boolean  @default(true)
   branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
   orders    Order[]
+  reservations Reservation[]
   @@unique([branchId, label])
 }
 
@@ -282,4 +294,40 @@ model PurchaseOrderLine {
   @@unique([purchaseOrderId, ingredientId])
   @@index([ingredientId])
 }
-\n\nmodel Reservation {\n  id             String            @id @default(cuid())\n  branchId       String\n  tableId        String?\n  customerName   String\n  customerPhone  String\n  guests         Int\n  startsAt       DateTime\n  endsAt         DateTime\n  status         ReservationStatus @default(BOOKED)\n  notes          String?\n  createdById    String?\n  createdAt      DateTime          @default(now())\n  updatedAt      DateTime          @updatedAt\n  branch         Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)\n  table          DiningTable?      @relation(fields: [tableId], references: [id], onDelete: SetNull)\n  @@index([branchId, startsAt, endsAt, status])\n  @@index([tableId, startsAt, endsAt, status])\n}\n\nmodel AuditLog {\n  id             String   @id @default(cuid())\n  organizationId String\n  branchId       String\n  actorUserId    String\n  action         String\n  entityType     String\n  entityId       String\n  metadata       Json?\n  createdAt      DateTime @default(now())\n  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)\n  actor          User     @relation(fields: [actorUserId], references: [id], onDelete: Restrict)\n  @@index([organizationId, createdAt])\n  @@index([branchId, entityType, entityId])\n}\n
+
+
+model Reservation {
+  id             String            @id @default(cuid())
+  branchId       String
+  tableId        String?
+  customerName   String
+  customerPhone  String
+  guests         Int
+  startsAt       DateTime
+  endsAt         DateTime
+  status         ReservationStatus @default(BOOKED)
+  notes          String?
+  createdById    String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  branch         Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  table          DiningTable?      @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  @@index([branchId, startsAt, endsAt, status])
+  @@index([tableId, startsAt, endsAt, status])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String
+  actorUserId    String
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User     @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  @@index([organizationId, createdAt])
+  @@index([branchId, entityType, entityId])
+}
