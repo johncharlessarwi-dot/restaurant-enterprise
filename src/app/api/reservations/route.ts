@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const from = request.nextUrl.searchParams.get("from");
   const to = request.nextUrl.searchParams.get("to");
   if ((from && !Number.isFinite(new Date(from).getTime())) || (to && !Number.isFinite(new Date(to).getTime()))) return NextResponse.json({ error: "Invalid reservation date filter." }, { status: 400 });
-  const where = { branchId: session.branchId, ...(from || to ? { startsAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lt: new Date(to) } : {}) } } : {}) };
+  const where = { branchId: session.branchId, ...(session.role === "CUSTOMER" ? { createdById: session.userId } : {}), ...(from || to ? { startsAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lt: new Date(to) } : {}) } } : {}) };
   const reservations = await prisma.reservation.findMany({ where, include: { table: { select: { id: true, label: true, capacity: true } } }, orderBy: { startsAt: "asc" }, take: 250 });
   return NextResponse.json({ reservations });
 }
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
         const conflict = await tx.reservation.findFirst({ where: { tableId: table.id, branchId: session.branchId, status: { not: "CANCELLED" }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } }, select: { id: true } });
         if (conflict) throw new Error("TABLE_BOOKED");
       }
-      const created = await tx.reservation.create({ data: { branchId: session.branchId, tableId: input.tableId, customerName: input.customerName, customerPhone: input.customerPhone, guests: input.guests, startsAt, endsAt, notes: input.notes } });
+      const created = await tx.reservation.create({ data: { branchId: session.branchId, tableId: input.tableId, customerName: input.customerName, customerPhone: input.customerPhone, guests: input.guests, startsAt, endsAt, notes: input.notes, createdById: session.userId } });
       await tx.auditLog.create({ data: { organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId, action: "RESERVATION_CREATED", entityType: "Reservation", entityId: created.id, metadata: { guests: input.guests, tableId: input.tableId ?? null } } });
       return created;
     });
