@@ -85,7 +85,9 @@ export async function PATCH(request: NextRequest) {
         }
       });
       if (changed.count !== 1) throw new Error("ORDER_CONFLICT");
-      return tx.order.findFirst({ where: { id: current.id, branchId: session.branchId }, include: { lines: true } });
+      const updatedOrder = await tx.order.findFirst({ where: { id: current.id, branchId: session.branchId }, include: { lines: true } });
+      await tx.auditLog.create({ data: { organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId, action: "ORDER_STATUS_CHANGED", entityType: "Order", entityId: current.id, metadata: { from: input.expectedStatus, to: input.status } } });
+      return updatedOrder;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ order });
   } catch (error) {
