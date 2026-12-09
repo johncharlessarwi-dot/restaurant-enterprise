@@ -7,8 +7,8 @@ export function summarizePayments(payments: PaymentRecord[], now = new Date()) {
   const todayKey = now.toISOString().slice(0, 10);
   const monthKey = todayKey.slice(0, 7);
   return {
-    todayRevenue: paid.filter((payment) => payment.createdAt.toISOString().slice(0, 10) === todayKey).reduce((sum, payment) => sum + payment.amount, 0),
-    monthRevenue: paid.filter((payment) => payment.createdAt.toISOString().slice(0, 7) === monthKey).reduce((sum, payment) => sum + payment.amount, 0),
+    todayRevenue: paid.filter((payment) => dateKey(payment.createdAt) === todayKey).reduce((sum, payment) => sum + payment.amount, 0),
+    monthRevenue: paid.filter((payment) => dateKey(payment.createdAt).slice(0, 7) === monthKey).reduce((sum, payment) => sum + payment.amount, 0),
     paidTransactions: paid.length,
     pendingTransactions: payments.filter((payment) => payment.status === "PENDING").length
   };
