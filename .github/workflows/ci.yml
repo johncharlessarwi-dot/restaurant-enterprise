@@ -48,7 +48,12 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_rms?schema=public
 
-      - name: Apply database migrations\n        run: npx prisma migrate deploy\n        env:\n          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_rms?schema=public\n\n      - name: Generate Prisma Client
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_rms?schema=public
+
+      - name: Generate Prisma Client
         run: npm run db:generate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_rms?schema=public
