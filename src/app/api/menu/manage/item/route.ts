@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 const schema = z.object({
   id: z.string().min(1).max(128),
   name: z.string().trim().min(2).max(120),
-  description: z.string().trim().max(500).optional(),
+  description: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().min(2).max(80),
   price: z.number().positive().max(100000000),
   isAvailable: z.boolean()
