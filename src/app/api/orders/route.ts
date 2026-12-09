@@ -8,7 +8,7 @@ export const runtime="nodejs";
 export async function GET(){
  const session=await getSession();if(!session)return NextResponse.json({error:"Authentication required."},{status:401});
  if(!hasPermission(session.role as Role,"orders:view"))return NextResponse.json({error:"Forbidden."},{status:403});
- const orders=await prisma.order.findMany({where:{branchId:session.branchId},include:{lines:true,payments:{select:{id:true,status:true,amount:true,method:true}}},orderBy:{createdAt:"desc"},take:100});
+ const orders=await prisma.order.findMany({where:{branchId:session.branchId,...(session.role === "CUSTOMER" ? { createdById: session.userId } : {})},include:{lines:true,payments:{select:{id:true,status:true,amount:true,method:true}}},orderBy:{createdAt:"desc"},take:100});
  return NextResponse.json({orders});
 }
 export async function POST(request:NextRequest){
@@ -22,7 +22,7 @@ export async function POST(request:NextRequest){
   const order=await prisma.$transaction(async tx=>{
    const items=await tx.menuItem.findMany({where:{id:{in:ids},branchId:session.branchId,isAvailable:true}});
    if(items.length!==ids.length)throw new Error("MENU_ITEMS_UNAVAILABLE");
-   if(input.tableId){const table=await tx.diningTable.findFirst({where:{id:input.tableId,branchId:session.branchId,isActive:true},select:{id:true}});if(!table)throw new Error("TABLE_NOT_AVAILABLE");}
+   if(input.tableId){const table=await tx.diningTable.findFirst({where:{id:input.tableId,branchId:session.branchId,isActive:true},select:{id:true}});if(!table)throw new Error("TABLE_NOT_AVAILABLE");const occupied=await tx.order.findFirst({where:{branchId:session.branchId,tableId:input.tableId,status:{in:["PLACED","ACCEPTED","PREPARING","READY","SERVED"]}},select:{id:true}});if(occupied)throw new Error("TABLE_NOT_AVAILABLE");}
    const byId=new Map(items.map(item=>[item.id,item]));
    const lines=input.lines.map(line=>{
     const item=byId.get(line.menuItemId);if(!item)throw new Error("MENU_ITEMS_UNAVAILABLE");
