@@ -17,7 +17,7 @@ export function canTransitionOrder(
   if (!transitions[current]?.includes(next)) return false;
   if (next === "CANCELLED") return role === "OWNER" || role === "ADMIN" || role === "MANAGER";
   if (role === "OWNER" || role === "ADMIN" || role === "MANAGER") return true;
-  if (role === "KITCHEN") {
+  if (role === "KITCHEN" || role === "CHEF") {
     return (current === "PLACED" && next === "ACCEPTED")
       || (current === "ACCEPTED" && next === "PREPARING")
       || (current === "PREPARING" && next === "READY");
