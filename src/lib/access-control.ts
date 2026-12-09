@@ -5,7 +5,7 @@ export type Permission =
   | "inventory:manage" | "reports:view" | "settings:manage";
 
 const permissions: Record<Role, readonly Permission[]> = {
-  CUSTOMER: ["orders:create","orders:view"],
+  CUSTOMER: ["orders:create"],
   CHEF: ["orders:view","orders:update"],
   OWNER: ["users:manage","menu:manage","orders:create","orders:update","orders:view","payments:process","receipts:issue","inventory:manage","reports:view","settings:manage"],
   ADMIN: ["users:manage","menu:manage","orders:view","inventory:manage","reports:view","settings:manage"],
