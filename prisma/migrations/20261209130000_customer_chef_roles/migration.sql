@@ -1,2 +1,1 @@
-ALTER TYPE "UserRole" ADD VALUE IF NOT EXISTS 'CUSTOMER';
-ALTER TYPE "UserRole" ADD VALUE IF NOT EXISTS 'CHEF';
+-- Customer and chef roles are included in the initial schema migration.
