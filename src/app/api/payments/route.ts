@@ -22,7 +22,8 @@ export async function POST(request: NextRequest) {
   const existing = await prisma.payment.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: { order: { select: { branchId: true } } } });
   if (existing) {
     if (existing.order.branchId !== session.branchId || existing.orderId !== input.orderId || !existing.amount.equals(new Prisma.Decimal(input.amount)) || existing.method !== input.method) return NextResponse.json({ error: "Idempotency key was already used for a different payment." }, { status: 409 });
-    const { order: _order, ...safePayment } = existing;\n    return NextResponse.json({ payment: safePayment, replayed: true });
+    const { order: _order, ...safePayment } = existing;
+    return NextResponse.json({ payment: safePayment, replayed: true });
   }
   try {
     const payment = await prisma.$transaction(async tx => {
