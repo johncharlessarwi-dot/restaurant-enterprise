@@ -60,7 +60,7 @@ export default function KitchenBoard({ role }: { role: string }) {
     }
   }
 
-  const canAdvance = role === "OWNER" || role === "ADMIN" || role === "MANAGER" || role === "KITCHEN";
+  const canAdvance = role === "OWNER" || role === "ADMIN" || role === "MANAGER" || role === "KITCHEN" || role === "CHEF";
   return (
     <section>
       <div className="kitchen-toolbar">
