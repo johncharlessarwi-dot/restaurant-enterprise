@@ -22,7 +22,7 @@ export async function POST(request:NextRequest){
   const order=await prisma.$transaction(async tx=>{
    const items=await tx.menuItem.findMany({where:{id:{in:ids},branchId:session.branchId,isAvailable:true}});
    if(items.length!==ids.length)throw new Error("MENU_ITEMS_UNAVAILABLE");
-   if(input.tableId){const table=await tx.diningTable.findFirst({where:{id:input.tableId,branchId:session.branchId,isActive:true},select:{id:true}});if(!table)throw new Error("TABLE_NOT_AVAILABLE");const occupied=await tx.order.findFirst({where:{branchId:session.branchId,tableId:input.tableId,status:{in:["PLACED","ACCEPTED","PREPARING","READY","SERVED"]}},select:{id:true}});if(occupied)throw new Error("TABLE_NOT_AVAILABLE");}
+   if(input.tableId){const table=await tx.diningTable.findFirst({where:{id:input.tableId,branchId:session.branchId,isActive:true},select:{id:true}});if(!table)throw new Error("TABLE_NOT_AVAILABLE");const occupied=await tx.order.findFirst({where:{branchId:session.branchId,tableId:input.tableId,status:{in:["PLACED","ACCEPTED","PREPARING","READY","SERVED"]}},select:{id:true}});if(occupied)throw new Error("TABLE_NOT_AVAILABLE");const reserved=await tx.reservation.findFirst({where:{branchId:session.branchId,tableId:input.tableId,status:{not:"CANCELLED"},startsAt:{lte:new Date()},endsAt:{gt:new Date()}},select:{id:true}});if(reserved)throw new Error("TABLE_NOT_AVAILABLE");}
    const byId=new Map(items.map(item=>[item.id,item]));
    const lines=input.lines.map(line=>{
     const item=byId.get(line.menuItemId);if(!item)throw new Error("MENU_ITEMS_UNAVAILABLE");
