@@ -6,11 +6,11 @@ The COSTECH proposal requires a daily backup held on a second device. Use a host
 
 Set DATABASE_URL in the host environment (never in Git), then run:
 
-    BACKUP_DIR=/var/backups/restaurant-rms BACKUP_RETENTION_DAYS=14 ./scripts/backup-postgres.sh
+    BACKUP_DIR=/var/backups/restaurant-rms BACKUP_RETENTION_DAYS=14 bash scripts/backup-postgres.sh
 
 Schedule it once per day with cron, for example at 01:30 UTC:
 
-    30 1 * * * cd /opt/restaurant-enterprise && BACKUP_DIR=/var/backups/restaurant-rms ./scripts/backup-postgres.sh >> /var/log/restaurant-rms-backup.log 2>&1
+    30 1 * * * cd /opt/restaurant-enterprise && BACKUP_DIR=/var/backups/restaurant-rms bash scripts/backup-postgres.sh >> /var/log/restaurant-rms-backup.log 2>&1
 
 For a second device, configure BACKUP_RSYNC_TARGET to a restricted SSH destination. Protect the destination, restrict SSH keys, and monitor backup exit status and available disk space. The script writes a SHA-256 checksum and retains the configured number of days.
 
