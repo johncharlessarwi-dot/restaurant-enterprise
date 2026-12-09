@@ -17,6 +17,20 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: restaurant_rms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d restaurant_rms"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -34,7 +48,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_rms?schema=public
 
-      - name: Generate Prisma Client
+      - name: Apply database migrations\n        run: npx prisma migrate deploy\n        env:\n          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_rms?schema=public\n\n      - name: Generate Prisma Client
         run: npm run db:generate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restaurant_rms?schema=public
