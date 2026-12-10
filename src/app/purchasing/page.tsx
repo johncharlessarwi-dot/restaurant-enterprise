@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { hasPermission, type Role } from "@/lib/access-control";
@@ -12,7 +13,7 @@ export default async function PurchasingPage() {
   return <main className="main purchasing-shell">
     <header className="topbar">
       <div><div className="eyebrow">SUPPLY CHAIN / {session.role}</div><h1>Suppliers & purchasing</h1><p className="subtle">Manage branch suppliers, purchase orders and goods received.</p></div>
-      <a className="nav-link" href="/">Back to overview</a>
+      <Link className="nav-link" href="/">Back to overview</Link>
     </header>
     <PurchasingConsole />
     <footer className="subtle" style={{padding:"24px 2px",fontSize:11}}>Purchase receipts update on-hand stock and the stock movement ledger atomically.</footer>
