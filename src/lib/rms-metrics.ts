@@ -1,3 +1,7 @@
+function dateKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
 export type PaymentRecord = { amount: number; status: string; createdAt: Date };
 export type SalesOrderLine = { itemName: string; quantity: number; lineTotal: number };
 export type SalesOrder = { createdAt: Date; lines: SalesOrderLine[] };

@@ -1,18 +1,22 @@
-import nextVitals from "eslint-config-next/core-web-vitals.js";
-import nextTs from "eslint-config-next/typescript.js";
+import { FlatCompat } from "@eslint/eslintrc";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const compat = new FlatCompat({
+  baseDirectory: dirname(fileURLToPath(import.meta.url)),
+});
 
 const eslintConfig = [
-  ...nextVitals,
-  ...nextTs,
+  ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     ignores: [
       ".next/**",
       "node_modules/**",
       "coverage/**",
       "next-env.d.ts",
-      "prisma/generated/**"
-    ]
-  }
+      "prisma/generated/**",
+    ],
+  },
 ];
 
 export default eslintConfig;
