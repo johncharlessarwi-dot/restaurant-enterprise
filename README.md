@@ -1,5 +1,7 @@
 # Restaurant Enterprise RMS
 
+[![Proprietary License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
+
 A Tanzania-focused Restaurant Management System aligned to the John Charles Sarwi COSTECH MAKISATU 2026 Prototype Development proposal.
 
 ## Proposal-aligned scope
