@@ -23,7 +23,7 @@ describe("consumeLoginAttempt", () => {
     expect(result.allowed).toBe(true);
     expect(result.retryAfterSeconds).toBe(0);
     expect(queryRaw).toHaveBeenCalledOnce();
-    expect(queryRaw.mock.calls[0][0].strings.join(" ")).not.toContain("203.0.113.10");
+    expect(Array.from(queryRaw.mock.calls[0][0] as TemplateStringsArray).join(" ")).not.toContain("203.0.113.10");
   });
 
   it("blocks attempts after ten requests in the same fifteen-minute window", async () => {
