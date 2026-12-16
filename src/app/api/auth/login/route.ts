@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
+import { consumeLoginAttempt } from "@/lib/login-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,22 @@ export async function POST(request: NextRequest) {
     input = loginSchema.parse(await request.json());
   } catch {
     return NextResponse.json({ error: "Invalid login details." }, { status: 400 });
+  }
+
+  try {
+    const limit = await consumeLoginAttempt(request.headers);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many login attempts. Please try again later." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSeconds) }
+        }
+      );
+    }
+  } catch {
+    // Fail closed: authentication must not silently lose its abuse protection.
+    return NextResponse.json({ error: "Authentication is temporarily unavailable." }, { status: 503 });
   }
 
   const user = await prisma.user.findFirst({
