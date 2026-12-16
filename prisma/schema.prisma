@@ -332,3 +332,12 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([branchId, entityType, entityId])
 }
+
+model AuthRateLimit {
+  key             String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([windowStartedAt])
+}
