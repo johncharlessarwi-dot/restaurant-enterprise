@@ -17,5 +17,8 @@ Set these values in a trusted environment, run migrations, then run the seed com
 ## Session behavior
 Sessions are signed with HMAC-SHA256 and stored in an HttpOnly, SameSite=Lax cookie with an eight-hour expiry. Production cookies are Secure. Login requires organization slug, email, and password. Users with more than one active branch must provide an assigned branch ID.
 
-## Operational notes
-The current implementation is an initial authentication foundation. Before production, add distributed login rate limiting, session revocation, MFA for privileged roles, password reset with single-use tokens, security event logging, and integration tests.
+## Login abuse protection
+Login attempts are limited to 10 per client IP in a rolling 15-minute window. The counter is persisted in PostgreSQL and updated atomically, so limits are shared across serverless instances. The IP is HMAC-SHA256 hashed with `AUTH_SECRET` before storage; raw IP addresses are not written to the rate-limit table. The login endpoint fails closed with HTTP 503 if rate-limit storage is unavailable and returns HTTP 429 with `Retry-After` when the limit is exceeded.
+
+## Remaining production controls
+Session revocation, MFA for privileged roles, password reset with single-use tokens, security event logging, retention/cleanup for old rate-limit records, and end-to-end authentication tests remain outstanding. Do not treat this authentication foundation as production-complete until these controls are implemented and verified.
