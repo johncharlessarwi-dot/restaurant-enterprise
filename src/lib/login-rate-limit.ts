@@ -30,6 +30,11 @@ export async function consumeLoginAttempt(headers: Headers): Promise<{
 }> {
   const key = getRateLimitKey(headers);
   const rows = await prisma.$queryRaw<Array<{ attempts: number; windowStartedAt: Date }>>`
+    WITH cleanup AS (
+      DELETE FROM "AuthRateLimit"
+      WHERE "windowStartedAt" < NOW() - INTERVAL '24 hours'
+      RETURNING 1
+    )
     INSERT INTO "AuthRateLimit" ("key", "attempts", "windowStartedAt", "updatedAt")
     VALUES (${key}, 1, NOW(), NOW())
     ON CONFLICT ("key") DO UPDATE SET
