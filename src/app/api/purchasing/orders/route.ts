@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       const ingredients = await tx.ingredient.findMany({ where: { id: { in: ids }, branchId: session.branchId, isActive: true }, select: { id: true } });
       if (ingredients.length !== ids.length) throw new Error("INGREDIENT_SCOPE");
       const latest = await tx.purchaseOrder.findFirst({ where: { branchId: session.branchId }, orderBy: { orderNumber: "desc" }, select: { orderNumber: true } });
-      return tx.purchaseOrder.create({ data: {
+      const created = await tx.purchaseOrder.create({ data: {
         branchId: session.branchId, supplierId: supplier.id, orderNumber: (latest?.orderNumber ?? 0) + 1,
         status: "ORDERED", orderedAt: new Date(), createdById: session.userId, notes: input.notes || null,
         lines: { create: input.lines.map(line => ({
@@ -53,6 +53,12 @@ export async function POST(request: NextRequest) {
           unitCost: new Prisma.Decimal(line.unitCost)
         })) }
       }, include: { supplier: { select: { name: true } }, lines: { include: { ingredient: { select: { name: true, unit: true } } } } } });
+      await tx.auditLog.create({ data: {
+        organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+        action: "PURCHASE_ORDER_CREATED", entityType: "PurchaseOrder", entityId: created.id,
+        metadata: { orderNumber: created.orderNumber, supplierId: supplier.id, lineCount: created.lines.length }
+      }});
+      return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
