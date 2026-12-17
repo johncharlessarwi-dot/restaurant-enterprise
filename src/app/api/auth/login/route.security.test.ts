@@ -22,7 +22,7 @@ import { POST } from "./route";
 function request() {
   return new NextRequest("http://localhost/api/auth/login", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "http://localhost", "sec-fetch-site": "same-origin" },
     body: JSON.stringify({
       organizationSlug: "moshi",
       email: "owner@example.com",
@@ -33,6 +33,22 @@ function request() {
 
 describe("POST /api/auth/login security throttle", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("rejects login requests without a same-origin Origin header", async () => {
+    const response = await POST(new NextRequest("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        organizationSlug: "moshi",
+        email: "owner@example.com",
+        password: "not-a-real-password"
+      })
+    }));
+
+    expect(response.status).toBe(403);
+    expect(mocks.consumeLoginAttempt).not.toHaveBeenCalled();
+    expect(mocks.findFirst).not.toHaveBeenCalled();
+  });
 
   it("rejects throttled login attempts before querying user records", async () => {
     mocks.consumeLoginAttempt.mockResolvedValue({ allowed: false, retryAfterSeconds: 420 });
