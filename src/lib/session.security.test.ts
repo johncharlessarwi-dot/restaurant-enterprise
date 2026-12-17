@@ -101,6 +101,17 @@ describe("persisted RMS session security", () => {
     expect(mocks.cookieDelete).toHaveBeenCalledWith("rms_session");
   });
 
+  it("clears the browser cookie but propagates revocation-store failures", async () => {
+    mocks.sessionCreate.mockResolvedValue({});
+    await createSession(claims);
+    const token = mocks.cookieSet.mock.calls[0][1] as string;
+    mocks.cookieGet.mockReturnValue({ value: token });
+    mocks.sessionUpdateMany.mockRejectedValue(new Error("database unavailable"));
+
+    await expect(destroySession()).rejects.toThrow("database unavailable");
+    expect(mocks.cookieDelete).toHaveBeenCalledWith("rms_session");
+  });
+
   it("fails closed when the signing secret is missing or weak", async () => {
     process.env.AUTH_SECRET = "short";
     await expect(createSession(claims)).rejects.toThrow(/32 characters/);
