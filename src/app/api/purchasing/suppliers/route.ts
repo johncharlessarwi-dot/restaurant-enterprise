@@ -35,10 +35,18 @@ export async function POST(request: NextRequest) {
   try { input = supplierSchema.parse(await request.json()); }
   catch { return NextResponse.json({ error: "Invalid supplier details." }, { status: 400 }); }
   try {
-    const supplier = await prisma.supplier.create({ data: {
-      branchId: session.branchId, name: input.name, contactName: input.contactName || null,
-      phone: input.phone || null, email: input.email || null, notes: input.notes || null
-    }});
+    const supplier = await prisma.$transaction(async tx => {
+      const created = await tx.supplier.create({ data: {
+        branchId: session.branchId, name: input.name, contactName: input.contactName || null,
+        phone: input.phone || null, email: input.email || null, notes: input.notes || null
+      }});
+      await tx.auditLog.create({ data: {
+        organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+        action: "SUPPLIER_CREATED", entityType: "Supplier", entityId: created.id,
+        metadata: { name: created.name }
+      }});
+      return created;
+    });
     return NextResponse.json({ supplier }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Supplier already exists or could not be created." }, { status: 409 });
