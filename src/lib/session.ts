@@ -111,6 +111,8 @@ export async function getSession(): Promise<SessionClaims | null> {
 export async function destroySession(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(COOKIE_NAME)?.value;
+  let sessionId: string | null = null;
+
   if (token) {
     try {
       const { payload } = await jwtVerify(token, secretKey(), {
@@ -118,15 +120,21 @@ export async function destroySession(): Promise<void> {
         audience: AUDIENCE,
         algorithms: ["HS256"]
       });
-      if (typeof payload.jti === "string") {
-        await prisma.userSession.updateMany({
-          where: { id: payload.jti, revokedAt: null },
-          data: { revokedAt: new Date() }
-        });
-      }
+      if (typeof payload.jti === "string") sessionId = payload.jti;
     } catch {
-      // Invalid or expired cookies are still cleared locally.
+      // Invalid or expired cookies are cleared without a database lookup.
     }
   }
-  jar.delete(COOKIE_NAME);
+
+  try {
+    if (sessionId) {
+      await prisma.userSession.updateMany({
+        where: { id: sessionId, revokedAt: null },
+        data: { revokedAt: new Date() }
+      });
+    }
+  } finally {
+    // Clear the browser copy even when the revocation store is unavailable.
+    jar.delete(COOKIE_NAME);
+  }
 }
