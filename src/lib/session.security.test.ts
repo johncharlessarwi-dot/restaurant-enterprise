@@ -60,9 +60,27 @@ describe("persisted RMS session security", () => {
     expect(cookie[2]).toMatchObject({ httpOnly: true, sameSite: "strict", path: "/" });
   });
 
-  it("rejects revoked sessions before loading branch membership", async () => {
-    mocks.cookieGet.mockReturnValue({ value: "invalid-token" });
-    // A malformed token cannot reach the database membership lookup.
+  it("rejects a revoked persisted session before loading branch membership", async () => {
+    mocks.sessionCreate.mockResolvedValue({});
+    await createSession(claims);
+    const token = mocks.cookieSet.mock.calls[0][1] as string;
+    const stored = mocks.sessionCreate.mock.calls[0][0].data;
+    mocks.cookieGet.mockReturnValue({ value: token });
+    mocks.sessionFindUnique.mockResolvedValue({ ...stored, revokedAt: new Date() });
+
+    await expect(getSession()).resolves.toBeNull();
+    expect(mocks.sessionFindUnique).toHaveBeenCalledOnce();
+    expect(mocks.membershipFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("rejects a copied or altered token even when its session id is valid", async () => {
+    mocks.sessionCreate.mockResolvedValue({});
+    await createSession(claims);
+    const token = mocks.cookieSet.mock.calls[0][1] as string;
+    const stored = mocks.sessionCreate.mock.calls[0][0].data;
+    mocks.cookieGet.mockReturnValue({ value: token + "tampered" });
+    mocks.sessionFindUnique.mockResolvedValue({ ...stored, revokedAt: null });
+
     await expect(getSession()).resolves.toBeNull();
     expect(mocks.membershipFindFirst).not.toHaveBeenCalled();
   });
