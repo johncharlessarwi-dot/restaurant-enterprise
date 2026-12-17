@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
     return [{
+      source: "/api/(.*)",
+      headers: [
+        { key: "Cache-Control", value: "no-store, private" },
+        { key: "Pragma", value: "no-cache" }
+      ]
+    }, {
       source: "/(.*)",
       headers: [
         { key: "Content-Security-Policy", value: contentSecurityPolicy },
