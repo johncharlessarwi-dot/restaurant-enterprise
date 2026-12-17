@@ -73,6 +73,44 @@ describe("persisted RMS session security", () => {
     expect(mocks.membershipFindFirst).not.toHaveBeenCalled();
   });
 
+  it("rejects a token whose persisted digest does not match", async () => {
+    mocks.sessionCreate.mockResolvedValue({});
+    await createSession(claims);
+    const token = mocks.cookieSet.mock.calls[0][1] as string;
+    const stored = mocks.sessionCreate.mock.calls[0][0].data;
+    mocks.cookieGet.mockReturnValue({ value: token });
+    mocks.sessionFindUnique.mockResolvedValue({
+      ...stored,
+      tokenHash: "0".repeat(64),
+      revokedAt: null
+    });
+
+    await expect(getSession()).resolves.toBeNull();
+    expect(mocks.membershipFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("loads the current membership role instead of trusting the JWT role", async () => {
+    mocks.sessionCreate.mockResolvedValue({});
+    await createSession(claims);
+    const token = mocks.cookieSet.mock.calls[0][1] as string;
+    const stored = mocks.sessionCreate.mock.calls[0][0].data;
+    mocks.cookieGet.mockReturnValue({ value: token });
+    mocks.sessionFindUnique.mockResolvedValue({ ...stored, revokedAt: null });
+    mocks.membershipFindFirst.mockResolvedValue({
+      role: "MANAGER",
+      user: { email: "updated@example.com", name: "Updated User" }
+    });
+
+    await expect(getSession()).resolves.toMatchObject({
+      userId: claims.userId,
+      organizationId: claims.organizationId,
+      branchId: claims.branchId,
+      role: "MANAGER",
+      email: "updated@example.com",
+      name: "Updated User"
+    });
+  });
+
   it("rejects a copied or altered token even when its session id is valid", async () => {
     mocks.sessionCreate.mockResolvedValue({});
     await createSession(claims);
