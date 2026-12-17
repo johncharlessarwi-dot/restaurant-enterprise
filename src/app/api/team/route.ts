@@ -18,6 +18,7 @@ export async function POST(request:NextRequest){
  const session=await getSession();if(!session)return NextResponse.json({error:"Authentication required."},{status:401});
  if(!hasPermission(session.role as Role,"users:manage"))return NextResponse.json({error:"Forbidden."},{status:403});
  let input;try{input=inviteSchema.parse(await request.json());}catch{return NextResponse.json({error:"Invalid staff details. Password must be at least 12 characters."},{status:400});}
+ if(input.role==="ADMIN" && session.role!=="OWNER")return NextResponse.json({error:"Only the organization owner can grant administrator access."},{status:403});
  const branch=await prisma.branch.findFirst({where:{id:session.branchId,organizationId:session.organizationId,isActive:true},select:{id:true}});
  if(!branch)return NextResponse.json({error:"Branch access denied."},{status:403});
  const email=input.email.toLowerCase();
