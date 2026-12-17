@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { consumeLoginAttempt, clearLoginAttempts } from "@/lib/login-throttle";
+import { isSameOriginMutation } from "@/lib/csrf";
 
 export const runtime = "nodejs";
 
@@ -15,6 +16,7 @@ const loginSchema = z.object({
 }).strict();
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   let input: z.infer<typeof loginSchema>;
   try {
     input = loginSchema.parse(await request.json());
