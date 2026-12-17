@@ -86,8 +86,18 @@ describe("persisted RMS session security", () => {
   });
 
   it("revokes the persisted session and clears the browser cookie on logout", async () => {
-    mocks.cookieGet.mockReturnValue(undefined);
+    mocks.sessionCreate.mockResolvedValue({});
+    await createSession(claims);
+    const token = mocks.cookieSet.mock.calls[0][1] as string;
+    const sessionId = mocks.sessionCreate.mock.calls[0][0].data.id;
+    mocks.cookieGet.mockReturnValue({ value: token });
+
     await destroySession();
+
+    expect(mocks.sessionUpdateMany).toHaveBeenCalledWith({
+      where: { id: sessionId, revokedAt: null },
+      data: { revokedAt: expect.any(Date) }
+    });
     expect(mocks.cookieDelete).toHaveBeenCalledWith("rms_session");
   });
 
