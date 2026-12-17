@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
+import { isSameOriginMutation } from "@/lib/csrf";
 
 export const runtime = "nodejs";
 const receiveSchema = z.object({
@@ -15,6 +16,7 @@ const receiveSchema = z.object({
 }).strict().refine(v => new Set(v.lines.map(l => l.lineId)).size === v.lines.length, "Duplicate purchase order lines are not allowed.");
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!hasPermission(session.role as Role, "inventory:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
