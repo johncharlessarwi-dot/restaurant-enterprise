@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({
   branchFindFirst: vi.fn(),
   userFindUnique: vi.fn(),
   membershipFindUnique: vi.fn(),
-  membershipCreate: vi.fn()
+  membershipCreate: vi.fn(),
+  auditLogCreate: vi.fn(),
+  userCreate: vi.fn(),
+  transaction: vi.fn()
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
@@ -16,6 +19,8 @@ vi.mock("@/lib/access-control", () => ({ hasPermission: mocks.hasPermission }));
 vi.mock("@/lib/csrf", () => ({ isSameOriginMutation: mocks.isSameOriginMutation }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $transaction: mocks.transaction,
+    auditLog: { create: mocks.auditLogCreate },
     branch: { findFirst: mocks.branchFindFirst },
     user: { findUnique: mocks.userFindUnique },
     membership: { findUnique: mocks.membershipFindUnique, create: mocks.membershipCreate }
@@ -53,6 +58,11 @@ describe("team administrator assignment", () => {
     });
     mocks.hasPermission.mockReturnValue(true);
     mocks.isSameOriginMutation.mockReturnValue(true);
+    mocks.transaction.mockImplementation(async (callback: (tx: any) => unknown) => callback({
+      membership: { create: mocks.membershipCreate },
+      auditLog: { create: mocks.auditLogCreate },
+      user: { create: mocks.userCreate }
+    }));
   });
 
   it("does not let an existing administrator create another administrator", async () => {
@@ -80,5 +90,6 @@ describe("team administrator assignment", () => {
     expect(response.status).toBe(201);
     expect(mocks.branchFindFirst).toHaveBeenCalledOnce();
     expect(mocks.membershipCreate).toHaveBeenCalledOnce();
+    expect(mocks.auditLogCreate).toHaveBeenCalledOnce();
   });
 });
