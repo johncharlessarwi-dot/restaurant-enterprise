@@ -101,6 +101,7 @@ model User {
   memberships    Membership[]
   createdOrders  Order[]        @relation("OrderCreator")
   auditLogs      AuditLog[]
+  sessions       UserSession[]
   @@unique([organizationId, email])
   @@index([organizationId, isActive])
 }
@@ -341,4 +342,17 @@ model LoginThrottle {
   updatedAt       DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+model UserSession {
+  id        String   @id
+  userId    String
+  tokenHash String   @unique @db.VarChar(64)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
 }
