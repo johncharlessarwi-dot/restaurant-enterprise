@@ -26,10 +26,24 @@ export async function POST(request:NextRequest){
  if(existing){
   const membership=await prisma.membership.findUnique({where:{userId_branchId:{userId:existing.id,branchId:session.branchId}}});
   if(membership)return NextResponse.json({error:"This user already belongs to the active branch."},{status:409});
-  await prisma.membership.create({data:{userId:existing.id,branchId:session.branchId,role:input.role}});
+  await prisma.$transaction(async tx => {
+   const membership=await tx.membership.create({data:{userId:existing.id,branchId:session.branchId,role:input.role}});
+   await tx.auditLog.create({data:{
+    organizationId:session.organizationId,branchId:session.branchId,actorUserId:session.userId,
+    action:"STAFF_ADDED_TO_BRANCH",entityType:"Membership",entityId:membership.id,
+    metadata:{userId:existing.id,role:input.role}
+   }});
+  });
   return NextResponse.json({success:true,userId:existing.id,addedToBranch:true},{status:201});
  }
  const passwordHash=await hashPassword(input.password);
- const created=await prisma.user.create({data:{organizationId:session.organizationId,email,name:input.name,passwordHash,memberships:{create:{branchId:session.branchId,role:input.role}}},select:{id:true,name:true,email:true}});
+ const created=await prisma.$transaction(async tx => {
+  const user=await tx.user.create({data:{organizationId:session.organizationId,email,name:input.name,passwordHash,memberships:{create:{branchId:session.branchId,role:input.role}}},select:{id:true,name:true,email:true}});
+  await tx.auditLog.create({data:{
+   organizationId:session.organizationId,branchId:session.branchId,actorUserId:session.userId,
+   action:"STAFF_INVITED",entityType:"User",entityId:user.id,metadata:{role:input.role}
+  }});
+  return user;
+ });
  return NextResponse.json({success:true,user:created},{status:201});
 }
