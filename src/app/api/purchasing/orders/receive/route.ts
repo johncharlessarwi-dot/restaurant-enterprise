@@ -58,6 +58,11 @@ export async function POST(request: NextRequest) {
         status: fullyReceived ? "RECEIVED" : anyReceived ? "PARTIALLY_RECEIVED" : "ORDERED",
         receivedAt: fullyReceived ? new Date() : null
       }, include: { supplier: { select: { name: true } }, lines: { include: { ingredient: { select: { name: true, unit: true } } } } } });
+      await tx.auditLog.create({ data: {
+        organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+        action: "PURCHASE_RECEIPT_RECORDED", entityType: "PurchaseOrder", entityId: order.id,
+        metadata: { receivedLineCount: input.lines.length, fullyReceived }
+      }});
       return updated;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ order: result });
