@@ -332,3 +332,13 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([branchId, entityType, entityId])
 }
+
+
+model LoginThrottle {
+  key             String   @id @db.VarChar(64)
+  windowStartedAt DateTime
+  attempts        Int      @default(0)
+  updatedAt       DateTime @updatedAt
+
+  @@index([updatedAt])
+}
