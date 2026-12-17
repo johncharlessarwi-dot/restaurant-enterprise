@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { hasPermission,type Role } from "@/lib/access-control";
+import { isSameOriginMutation } from "@/lib/csrf";
 export const runtime="nodejs";
 const inviteSchema=z.object({name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254),password:z.string().min(12).max(128),role:z.enum(["ADMIN","MANAGER","WAITER","CASHIER","KITCHEN","CHEF","CUSTOMER","INVENTORY"])}).strict();
 export async function GET(){
@@ -13,6 +14,7 @@ export async function GET(){
  return NextResponse.json({members});
 }
 export async function POST(request:NextRequest){
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
  const session=await getSession();if(!session)return NextResponse.json({error:"Authentication required."},{status:401});
  if(!hasPermission(session.role as Role,"users:manage"))return NextResponse.json({error:"Forbidden."},{status:403});
  let input;try{input=inviteSchema.parse(await request.json());}catch{return NextResponse.json({error:"Invalid staff details. Password must be at least 12 characters."},{status:400});}
