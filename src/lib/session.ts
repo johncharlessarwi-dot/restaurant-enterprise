@@ -32,7 +32,7 @@ function tokenDigest(token: string): string {
 export async function createSession(claims: SessionClaims): Promise<void> {
   const sessionId = randomUUID();
   const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000);
-  const token = await new SignJWT(claims)
+  const token = await new SignJWT({ userId: claims.userId, organizationId: claims.organizationId, branchId: claims.branchId })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setJti(sessionId)
     .setIssuedAt()
