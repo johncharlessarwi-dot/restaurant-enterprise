@@ -13,6 +13,14 @@ export async function POST(request:NextRequest){
  let input;try{input=schema.parse(await request.json());}catch{return NextResponse.json({error:"Invalid menu item details."},{status:400});}
  const branch=await prisma.branch.findFirst({where:{id:session.branchId,organizationId:session.organizationId,isActive:true},select:{id:true}});
  if(!branch)return NextResponse.json({error:"Branch access denied."},{status:403});
- const item=await prisma.menuItem.create({data:{branchId:branch.id,name:input.name,description:input.description,category:input.category,price:input.price},select:{id:true,name:true,category:true,price:true,isAvailable:true}});
+ const item=await prisma.$transaction(async tx=>{
+  const created=await tx.menuItem.create({data:{branchId:branch.id,name:input.name,description:input.description,category:input.category,price:input.price},select:{id:true,name:true,category:true,price:true,isAvailable:true}});
+  await tx.auditLog.create({data:{
+   organizationId:session.organizationId,branchId:session.branchId,actorUserId:session.userId,
+   action:"MENU_ITEM_CREATED",entityType:"MenuItem",entityId:created.id,
+   metadata:{category:created.category,price:created.price.toString()}
+  }});
+  return created;
+ });
  return NextResponse.json({item},{status:201});
 }
