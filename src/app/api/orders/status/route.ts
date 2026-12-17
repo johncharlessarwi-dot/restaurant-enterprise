@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
+import { isSameOriginMutation } from "@/lib/csrf";
 import { canTransitionOrder } from "@/lib/order-workflow";
 
 export const runtime = "nodejs";
@@ -14,6 +15,7 @@ const updateStatusSchema = z.object({
 }).strict();
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!hasPermission(session.role as Role, "orders:update")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
