@@ -58,7 +58,11 @@ describe("team administrator assignment", () => {
     });
     mocks.hasPermission.mockReturnValue(true);
     mocks.isSameOriginMutation.mockReturnValue(true);
-    mocks.transaction.mockImplementation(async (callback: (tx: any) => unknown) => callback({
+    mocks.transaction.mockImplementation(async (callback: (tx: {
+      membership: { create: typeof mocks.membershipCreate };
+      auditLog: { create: typeof mocks.auditLogCreate };
+      user: { create: typeof mocks.userCreate };
+    }) => unknown) => callback({
       membership: { create: mocks.membershipCreate },
       auditLog: { create: mocks.auditLogCreate },
       user: { create: mocks.userCreate }
