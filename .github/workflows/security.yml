@@ -1,0 +1,47 @@
+name: Restaurant RMS Security Verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rms-security-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  security:
+    name: Dependency audit, tests, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Validate Prisma schema
+        run: npx prisma validate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/restaurant_ci
+      - name: Run automated tests
+        run: npm test
+      - name: Type-check
+        run: npm run typecheck
+      - name: Build production bundle
+        run: npm run build
+        env:
+          AUTH_SECRET: ci-only-secret-value-that-is-not-used-in-production-123456
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/restaurant_ci
