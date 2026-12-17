@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { jwtVerify } from "jose";
 
 const mocks = vi.hoisted(() => ({
   sessionCreate: vi.fn(),
@@ -58,6 +59,24 @@ describe("persisted RMS session security", () => {
     expect(stored.tokenHash).toMatch(/^[a-f0-9]{64}$/);
     expect(cookie[0]).toBe("rms_session");
     expect(cookie[2]).toMatchObject({ httpOnly: true, sameSite: "strict", path: "/" });
+  });
+
+  it("keeps role and personal profile fields out of the signed JWT", async () => {
+    mocks.sessionCreate.mockResolvedValue({});
+    await createSession(claims);
+    const token = mocks.cookieSet.mock.calls[0][1] as string;
+    const { payload } = await jwtVerify(
+      token,
+      new TextEncoder().encode(process.env.AUTH_SECRET),
+      { issuer: "restaurant-enterprise-rms", audience: "restaurant-enterprise-rms-app" }
+    );
+
+    expect(payload.userId).toBe(claims.userId);
+    expect(payload.organizationId).toBe(claims.organizationId);
+    expect(payload.branchId).toBe(claims.branchId);
+    expect(payload.role).toBeUndefined();
+    expect(payload.email).toBeUndefined();
+    expect(payload.name).toBeUndefined();
   });
 
   it("rejects a revoked persisted session before loading branch membership", async () => {
