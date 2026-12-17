@@ -17,7 +17,7 @@ const permissions: Record<Role, readonly Permission[]> = {
 };
 
 export function hasPermission(role: Role, permission: Permission): boolean {
-  return permissions[role].includes(permission);
+  return Object.prototype.hasOwnProperty.call(permissions, role) && permissions[role].includes(permission);
 }
 
 /** Always compare the active branch to the membership branch on the server. */
