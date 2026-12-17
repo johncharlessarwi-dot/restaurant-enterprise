@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
+import { isSameOriginMutation } from "@/lib/csrf";
 
 export const runtime = "nodejs";
 const schema = z.object({
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!hasPermission(session.role as Role, "menu:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
@@ -41,6 +43,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!hasPermission(session.role as Role, "menu:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
