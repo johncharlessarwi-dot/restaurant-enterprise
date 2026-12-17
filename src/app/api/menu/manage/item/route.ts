@@ -33,12 +33,21 @@ export async function PATCH(request: NextRequest) {
   if (!hasPermission(session.role as Role, "menu:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   let input: z.infer<typeof schema>;
   try { input = schema.parse(await request.json()); } catch { return NextResponse.json({ error: "Invalid menu item update." }, { status: 400 }); }
-  const changed = await prisma.menuItem.updateMany({
-    where: { id: input.id, branchId: session.branchId },
-    data: { name: input.name, description: input.description, category: input.category, price: input.price, isAvailable: input.isAvailable }
+  const item = await prisma.$transaction(async tx => {
+    const changed = await tx.menuItem.updateMany({
+      where: { id: input.id, branchId: session.branchId },
+      data: { name: input.name, description: input.description, category: input.category, price: input.price, isAvailable: input.isAvailable }
+    });
+    if (!changed.count) return null;
+    const updated = await tx.menuItem.findFirst({ where: { id: input.id, branchId: session.branchId } });
+    await tx.auditLog.create({ data: {
+      organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+      action: "MENU_ITEM_UPDATED", entityType: "MenuItem", entityId: input.id,
+      metadata: { category: input.category, price: input.price, isAvailable: input.isAvailable }
+    }});
+    return updated;
   });
-  if (!changed.count) return NextResponse.json({ error: "Menu item not found." }, { status: 404 });
-  const item = await prisma.menuItem.findFirst({ where: { id: input.id, branchId: session.branchId } });
+  if (!item) return NextResponse.json({ error: "Menu item not found." }, { status: 404 });
   return NextResponse.json({ item });
 }
 
@@ -49,7 +58,15 @@ export async function DELETE(request: NextRequest) {
   if (!hasPermission(session.role as Role, "menu:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   const id = request.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Menu item ID is required." }, { status: 400 });
-  const changed = await prisma.menuItem.updateMany({ where: { id, branchId: session.branchId }, data: { isAvailable: false } });
-  if (!changed.count) return NextResponse.json({ error: "Menu item not found." }, { status: 404 });
+  const archived = await prisma.$transaction(async tx => {
+    const changed = await tx.menuItem.updateMany({ where: { id, branchId: session.branchId }, data: { isAvailable: false } });
+    if (!changed.count) return false;
+    await tx.auditLog.create({ data: {
+      organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+      action: "MENU_ITEM_ARCHIVED", entityType: "MenuItem", entityId: id
+    }});
+    return true;
+  });
+  if (!archived) return NextResponse.json({ error: "Menu item not found." }, { status: 404 });
   return NextResponse.json({ success: true });
 }
