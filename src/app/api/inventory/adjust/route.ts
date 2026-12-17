@@ -54,6 +54,11 @@ export async function POST(request: NextRequest) {
         ingredientId: ingredient.id, type: input.direction, quantity,
         reason: input.reason, createdById: session.userId
       }});
+      await tx.auditLog.create({ data: {
+        organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+        action: "STOCK_ADJUSTED", entityType: "Ingredient", entityId: ingredient.id,
+        metadata: { direction: input.direction, quantity: quantity.toString(), reason: input.reason }
+      }});
       return { movement, newOnHand: ingredient.onHand.add(delta) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json(result);
