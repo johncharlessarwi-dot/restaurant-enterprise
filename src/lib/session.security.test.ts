@@ -43,7 +43,8 @@ const claims = {
 describe("persisted RMS session security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.AUTH_SECRET = "test-secret-with-at-least-32-characters-long";
+    // Deterministic test-only signing material; never a production credential.
+    process.env.AUTH_SECRET = "x".repeat(40);
     mocks.cookieGet.mockReturnValue(undefined);
   });
 
