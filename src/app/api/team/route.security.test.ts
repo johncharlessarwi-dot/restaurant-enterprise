@@ -6,7 +6,9 @@ const mocks = vi.hoisted(() => ({
   hasPermission: vi.fn(),
   isSameOriginMutation: vi.fn(),
   branchFindFirst: vi.fn(),
-  userFindUnique: vi.fn()
+  userFindUnique: vi.fn(),
+  membershipFindUnique: vi.fn(),
+  membershipCreate: vi.fn()
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
@@ -15,7 +17,8 @@ vi.mock("@/lib/csrf", () => ({ isSameOriginMutation: mocks.isSameOriginMutation 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     branch: { findFirst: mocks.branchFindFirst },
-    user: { findUnique: mocks.userFindUnique }
+    user: { findUnique: mocks.userFindUnique },
+    membership: { findUnique: mocks.membershipFindUnique, create: mocks.membershipCreate }
   }
 }));
 vi.mock("@/lib/password", () => ({ hashPassword: vi.fn() }));
@@ -69,10 +72,13 @@ describe("team administrator assignment", () => {
     });
     mocks.branchFindFirst.mockResolvedValue({ id: "branch-1" });
     mocks.userFindUnique.mockResolvedValue({ id: "existing-admin" });
+    mocks.membershipFindUnique.mockResolvedValue(null);
+    mocks.membershipCreate.mockResolvedValue({ id: "membership-1" });
 
     const response = await POST(makeRequest());
 
-    expect(response.status).not.toBe(403);
+    expect(response.status).toBe(201);
     expect(mocks.branchFindFirst).toHaveBeenCalledOnce();
+    expect(mocks.membershipCreate).toHaveBeenCalledOnce();
   });
 });
