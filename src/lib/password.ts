@@ -1,16 +1,23 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
 
-const scrypt = promisify(scryptCallback);
 const KEY_LENGTH = 64;
 const SCRYPT_OPTIONS = { N: 16_384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+
+function deriveScrypt(password: string, salt: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scryptCallback(password, salt, KEY_LENGTH, SCRYPT_OPTIONS, (error, key) => {
+      if (error) reject(error);
+      else resolve(key as Buffer);
+    });
+  });
+}
 
 export async function hashPassword(password: string): Promise<string> {
   if (typeof password !== "string" || password.length < 12 || password.length > 128) {
     throw new Error("Password must contain between 12 and 128 characters.");
   }
   const salt = randomBytes(16).toString("hex");
-  const key = (await scrypt(password, salt, KEY_LENGTH, SCRYPT_OPTIONS)) as Buffer;
+  const key = await deriveScrypt(password, salt);
   return `scrypt:${salt}:${key.toString("hex")}`;
 }
 
@@ -24,7 +31,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   try {
     const [, salt, keyHex] = match;
     const expected = Buffer.from(keyHex, "hex");
-    const actual = (await scrypt(password, salt, KEY_LENGTH, SCRYPT_OPTIONS)) as Buffer;
+    const actual = await deriveScrypt(password, salt);
     return expected.length === actual.length && timingSafeEqual(expected, actual);
   } catch {
     return false;
