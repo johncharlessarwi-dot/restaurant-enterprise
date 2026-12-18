@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
+import { isSameOriginMutation } from "@/lib/csrf";
 
 export const runtime = "nodejs";
 const adjustmentSchema = z.object({
@@ -27,6 +28,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!hasPermission(session.role as Role, "inventory:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
@@ -51,6 +53,11 @@ export async function POST(request: NextRequest) {
       const movement = await tx.stockMovement.create({ data: {
         ingredientId: ingredient.id, type: input.direction, quantity,
         reason: input.reason, createdById: session.userId
+      }});
+      await tx.auditLog.create({ data: {
+        organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+        action: "STOCK_ADJUSTED", entityType: "Ingredient", entityId: ingredient.id,
+        metadata: { direction: input.direction, quantity: quantity.toString(), reason: input.reason }
       }});
       return { movement, newOnHand: ingredient.onHand.add(delta) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

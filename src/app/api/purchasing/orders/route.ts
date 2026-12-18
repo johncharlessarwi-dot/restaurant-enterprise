@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
+import { isSameOriginMutation } from "@/lib/csrf";
 
 export const runtime = "nodejs";
 const purchaseOrderSchema = z.object({
@@ -29,6 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!hasPermission(session.role as Role, "inventory:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
@@ -43,7 +45,7 @@ export async function POST(request: NextRequest) {
       const ingredients = await tx.ingredient.findMany({ where: { id: { in: ids }, branchId: session.branchId, isActive: true }, select: { id: true } });
       if (ingredients.length !== ids.length) throw new Error("INGREDIENT_SCOPE");
       const latest = await tx.purchaseOrder.findFirst({ where: { branchId: session.branchId }, orderBy: { orderNumber: "desc" }, select: { orderNumber: true } });
-      return tx.purchaseOrder.create({ data: {
+      const created = await tx.purchaseOrder.create({ data: {
         branchId: session.branchId, supplierId: supplier.id, orderNumber: (latest?.orderNumber ?? 0) + 1,
         status: "ORDERED", orderedAt: new Date(), createdById: session.userId, notes: input.notes || null,
         lines: { create: input.lines.map(line => ({
@@ -51,6 +53,12 @@ export async function POST(request: NextRequest) {
           unitCost: new Prisma.Decimal(line.unitCost)
         })) }
       }, include: { supplier: { select: { name: true } }, lines: { include: { ingredient: { select: { name: true, unit: true } } } } } });
+      await tx.auditLog.create({ data: {
+        organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+        action: "PURCHASE_ORDER_CREATED", entityType: "PurchaseOrder", entityId: created.id,
+        metadata: { orderNumber: created.orderNumber, supplierId: supplier.id, lineCount: created.lines.length }
+      }});
+      return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { createSession } from "@/lib/session";
+import { consumeLoginAttempt, clearLoginAttempts } from "@/lib/login-throttle";
+import { isSameOriginMutation } from "@/lib/csrf";
 
 export const runtime = "nodejs";
 
@@ -14,11 +16,25 @@ const loginSchema = z.object({
 }).strict();
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   let input: z.infer<typeof loginSchema>;
   try {
     input = loginSchema.parse(await request.json());
   } catch {
     return NextResponse.json({ error: "Invalid login details." }, { status: 400 });
+  }
+
+  let throttle: { allowed: boolean; retryAfterSeconds: number };
+  try {
+    throttle = await consumeLoginAttempt(input.organizationSlug, input.email);
+  } catch {
+    return NextResponse.json({ error: "Login is temporarily unavailable. Please retry shortly." }, { status: 503 });
+  }
+  if (!throttle.allowed) {
+    return NextResponse.json(
+      { error: "Too many login attempts. Please wait before trying again." },
+      { status: 429, headers: { "Retry-After": String(throttle.retryAfterSeconds) } }
+    );
   }
 
   const user = await prisma.user.findFirst({
@@ -46,6 +62,8 @@ export async function POST(request: NextRequest) {
       error: user.memberships.length > 1 ? "Choose a branch assigned to your account." : "Your account has no active branch access."
     }, { status: 403 });
   }
+
+  await clearLoginAttempts(input.organizationSlug, input.email);
 
   await createSession({
     userId: user.id,

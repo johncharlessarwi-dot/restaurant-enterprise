@@ -11,3 +11,8 @@ test-results
 .vercel
 *.log
 .DS_Store
+
+*.pem
+*.key
+/secrets/
+/credentials/

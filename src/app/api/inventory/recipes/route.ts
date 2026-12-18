@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, type Role } from "@/lib/access-control";
+import { isSameOriginMutation } from "@/lib/csrf";
 
 export const runtime = "nodejs";
 const recipeSchema = z.object({
@@ -25,6 +26,7 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied." }, { status: 403 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!hasPermission(session.role as Role, "inventory:manage")) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
@@ -38,12 +40,18 @@ export async function PUT(request: NextRequest) {
       const menu = await tx.menuItem.findFirst({ where: { id: input.menuItemId, branchId: session.branchId }, select: { id: true } });
       const ingredients = await tx.ingredient.findMany({ where: { id: { in: [...uniqueIds] }, branchId: session.branchId, isActive: true }, select: { id: true } });
       if (!menu || ingredients.length !== uniqueIds.size) throw new Error("BRANCH_SCOPE");
-      return tx.recipe.upsert({
+      const recipe = await tx.recipe.upsert({
         where: { menuItemId: menu.id },
         create: { menuItemId: menu.id, ingredients: { create: input.ingredients.map(line => ({ ingredientId: line.ingredientId, quantity: line.quantity })) } },
         update: { ingredients: { deleteMany: {}, create: input.ingredients.map(line => ({ ingredientId: line.ingredientId, quantity: line.quantity })) } },
         include: { ingredients: { include: { ingredient: { select: { name: true, unit: true } } } } }
       });
+      await tx.auditLog.create({ data: {
+        organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId,
+        action: "RECIPE_UPDATED", entityType: "Recipe", entityId: recipe.id,
+        metadata: { menuItemId: menu.id, ingredientCount: input.ingredients.length }
+      }});
+      return recipe;
     });
     return NextResponse.json({ recipe });
   } catch (error) {
