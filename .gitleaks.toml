@@ -1,0 +1,8 @@
+# Narrow exception for a deterministic, non-secret test fixture from commit 6a69b099f557098083b8a6b3d0ce3af0401ca81c.
+# The fixture is the literal expression "x".repeat(40), not a credential.
+# Keep the exception fingerprint-specific; do not allowlist the test file or rule globally.
+[allowlist]
+description = "Known non-secret AUTH_SECRET test placeholder"
+fingerprints = [
+  "6a69b099f557098083b8a6b3d0ce3af0401ca81c:src/lib/session.security.test.ts:generic-api-key:45"
+]
