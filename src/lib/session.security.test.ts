@@ -44,7 +44,7 @@ describe("persisted RMS session security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Deterministic test-only signing material; never a production credential.
-    process.env.AUTH_SECRET = "x".repeat(40);
+    process.env.AUTH_SECRET = "test-only-placeholder-value-not-secret-000000";
     mocks.cookieGet.mockReturnValue(undefined);
   });
 
