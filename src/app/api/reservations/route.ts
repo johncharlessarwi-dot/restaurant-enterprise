@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -43,17 +44,20 @@ export async function POST(request: NextRequest) {
       if (input.tableId) {
         const table = await tx.diningTable.findFirst({ where: { id: input.tableId, branchId: session.branchId, isActive: true }, select: { id: true, capacity: true } });
         if (!table || table.capacity < input.guests) throw new Error("TABLE_UNAVAILABLE");
-        const conflict = await tx.reservation.findFirst({ where: { tableId: table.id, branchId: session.branchId, status: { not: "CANCELLED" }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } }, select: { id: true } });
+        const conflict = await tx.reservation.findFirst({ where: { tableId: table.id, branchId: session.branchId, status: { notIn: ["CANCELLED", "COMPLETED"] }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } }, select: { id: true } });
         if (conflict) throw new Error("TABLE_BOOKED");
       }
       const created = await tx.reservation.create({ data: { branchId: session.branchId, tableId: input.tableId, customerName: input.customerName, customerPhone: input.customerPhone, guests: input.guests, startsAt, endsAt, notes: input.notes, createdById: session.userId } });
       await tx.auditLog.create({ data: { organizationId: session.organizationId, branchId: session.branchId, actorUserId: session.userId, action: "RESERVATION_CREATED", entityType: "Reservation", entityId: created.id, metadata: { guests: input.guests, tableId: input.tableId ?? null } } });
       return created;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ reservation }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message === "TABLE_UNAVAILABLE") return NextResponse.json({ error: "The selected table is unavailable or too small for this party." }, { status: 409 });
     if (error instanceof Error && error.message === "TABLE_BOOKED") return NextResponse.json({ error: "This table already has a reservation in that time window." }, { status: 409 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+      return NextResponse.json({ error: "A reservation for this table was created at the same time. Refresh availability and try again." }, { status: 409 });
+    }
     return NextResponse.json({ error: "Unable to create reservation." }, { status: 500 });
   }
 }
