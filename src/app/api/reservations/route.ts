@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       if (input.tableId) {
         const table = await tx.diningTable.findFirst({ where: { id: input.tableId, branchId: session.branchId, isActive: true }, select: { id: true, capacity: true } });
         if (!table || table.capacity < input.guests) throw new Error("TABLE_UNAVAILABLE");
-        const conflict = await tx.reservation.findFirst({ where: { tableId: table.id, branchId: session.branchId, status: { not: "CANCELLED" }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } }, select: { id: true } });
+        const conflict = await tx.reservation.findFirst({ where: { tableId: table.id, branchId: session.branchId, status: { notIn: ["CANCELLED", "COMPLETED"] }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } }, select: { id: true } });
         if (conflict) throw new Error("TABLE_BOOKED");
       }
       const created = await tx.reservation.create({ data: { branchId: session.branchId, tableId: input.tableId, customerName: input.customerName, customerPhone: input.customerPhone, guests: input.guests, startsAt, endsAt, notes: input.notes, createdById: session.userId } });
