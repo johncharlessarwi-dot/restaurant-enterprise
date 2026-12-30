@@ -9,5 +9,6 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><LanguageProvider><ServiceWorkerRegister />{children}</LanguageProvider></body></html>;
+  return <html lang="en"><body>
+        <script src="/christmas-theme/christmas-theme.js" defer /><LanguageProvider><ServiceWorkerRegister />{children}</LanguageProvider></body></html>;
 }
